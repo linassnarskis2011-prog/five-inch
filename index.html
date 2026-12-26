@@ -52,7 +52,7 @@ input[type=text]{min-height:40px;width:190px;border:1px solid var(--line);border
 @media(max-width:820px){:root{--w:100%}#stage{inset:0 0 66% 0}.fly #stage{inset:0}#menu{inset:34% 0 0 0}header{padding:12px 16px 4px}h1{font-size:26px}#radio{margin:0 16px}nav,#body{padding-inline:16px}.f{gap:0 10px}.seg span{padding:0 9px}}
 @media(max-height:560px) and (max-width:950px){:root{--w:56%}#stage{inset:0 0 0 var(--w)}.fly #stage{left:0}#menu{inset:0 auto 0 0}header{display:none}#radio{margin-top:14px;min-height:48px}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>5.1</small></h1><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>5.2</small></h1><claude-share></claude-share></header>
 <button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
@@ -1251,7 +1251,7 @@ class Demo { // the live picture behind the menu: three pilots on the chosen tra
     const L = track.path, a = this.d[1].q, i = this.d[2].p.i, b = L.P[(i + 3) % L.n], want = [b[0], b[1] + .5, b[2]]; this.e = this.e ? this.e.map((v, j) => v + (want[j] - v) * Math.min(1, n * dt * 7)) : want; this.g = this.g ? this.g.map((v, j) => v + ([a.px, a.py + .1, a.pz][j] - v) * Math.min(1, n * dt * 9)) : [a.px, a.py, a.pz]; lookAt(this.e, this.g);
   }
 }
-const APP = window.fiveinch || null; // set only in the Windows app
+const APP = window.fiveinch || null; // set only in the installed app
 const GRASS = [0, 9000, 20000, 30000];
 /* Picture size in real screen pixels. Windows display scaling (125%, 150%) otherwise costs a soft resample. */
 try { new ResizeObserver(L => { const b = L[0].devicePixelContentBoxSize?.[0]; if (b) { Perf.cw = b.inlineSize; Perf.ch = b.blockSize; } }).observe($('gl'), { box: 'device-pixel-content-box' }); } catch { /* older browsers use the estimate below */ }
@@ -1319,7 +1319,7 @@ ${paused ? '' : `<div class="tracks" role="radiogroup" aria-label="Track">${TRAC
 <div class="f"><span id="cam-l">Camera angle</span><div class="step" role="group" aria-labelledby="cam-l"><button data-a="cam" data-d="-5" aria-label="Less">−</button><output id="cam-v">${quadCfg.cam}°</output><button data-a="cam" data-d="5" aria-label="More">+</button></div></div>
 ${paused ? '' : UI.field(UI.seg('cfg', 'foes', 'Opponents', [[0, '0'], [1, '1'], [2, '2'], [3, '3']]))}
 ${UI.more('fly', `${UI.field(UI.seg('cfg', 'pace', 'Opponent speed', [['club', 'Club'], ['fast', 'Fast'], ['pro', 'Pro']]))}${UI.field(UI.seg('cfg', 'laps', 'Laps', [[3, '3'], [5, '5'], [10, '10']]))}${UI.field(UI.tog('cfg', 'zones', 'Rings in the gates'))}${UI.field(UI.tog('cfg', 'line', 'Racing line'))}${UI.field(UI.tog('cfg', 'glow', 'Light up the next gate'))}${UI.field(UI.tog('cfg', 'ghost', 'Ghost of my best lap'))}${UI.field(UI.tog('cfg', 'pro', 'Ghost of the pro'))}${UI.field(UI.tog('cfg', 'solid', 'Bounce off gates'))}${UI.field(UI.tog('cfg', 'respawn', 'Put me back after a crash'))}
-<p class="keys"><kbd>R</kbd> last gate <kbd>Backspace</kbd> restart <kbd>Esc</kbd> menu <kbd>F</kbd> full screen</p>${APP && !paused ? '<div class="go"><button data-a="exit">Exit to Windows</button></div>' : ''}`)}
+<p class="keys"><kbd>R</kbd> last gate <kbd>Backspace</kbd> restart <kbd>Esc</kbd> menu <kbd>F</kbd> full screen</p>${APP && !paused ? '<div class="go"><button data-a="exit">Exit</button></div>' : ''}`)}
 ${paused ? '' : `<div class="go stick"><button class="main" data-a="race">Race</button><button data-a="practice">Practice</button></div>`}`;
     },
     radio() {
