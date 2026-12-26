@@ -1,0 +1,31 @@
+# When a track file is added to, changed in or removed from the tracks folder, this makes a new version of the sim with it.
+# Every installed sim then gets it at its next start.
+name: Tracks for everyone
+on:
+  push:
+    branches: [main, try-tracks]
+    paths: ['tracks/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: tracks-${{ github.ref }}
+jobs:
+  tracks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Put the tracks into the sim
+        env:
+          TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          for try in 1 2 3; do
+            rm -rf work && git clone -q --depth 1 --branch "$BRANCH" "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" work && cd work
+            node tools/add-tracks.js || exit 1
+            git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A && if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+            git commit -qm "New version with the shared tracks" && git push -q origin "HEAD:$BRANCH" && exit 0
+            echo "Someone else changed something at the same moment, trying again."; cd .. && sleep 5
+          done
+          exit 1
