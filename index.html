@@ -62,7 +62,7 @@ dl{display:flex;gap:3.5rem;margin:.75rem 0 1rem}dt{font-size:.9rem;color:var(--d
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 1rem;padding-top:.9rem}h1{font-size:2rem}#radio{order:3;width:100%}nav{gap:0;justify-content:space-between}nav button{font-size:1rem}}
 @media(max-height:560px) and (min-width:561px){header{padding:.5rem var(--pad) 0}h1{font-size:1.6rem}nav button{min-height:2.75rem;font-size:1rem}#body{padding-top:.6rem}.tracks{grid-template-columns:repeat(4,1fr)}.trk svg{height:3.75rem;margin-bottom:.25rem}.trk span{padding:.5rem 1rem .3rem}.stick{padding-top:.4rem}.stick button,.big button{min-height:2.9rem}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>7.0</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>7.1</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
 <script>
@@ -1442,8 +1442,8 @@ const XML_KINDS = { gate: 'gate', ladder: 'double', box: 'cube', dive: 'dive', r
 const XML_HELP = `
   Five Inch track file. Change it in any text editor, then open it in the sim: drop it on Add a track in the Fly tab.
 
-  x = metres to the right, y = metres forward. heading = the way you fly through: 0 forward, 90 right, 180 back, 270 left.
-  gate = size of every opening on the track, in feet ("5x5") or metres ("2.6x1.9 m").
+  x = metres to the right, y = metres forward (or centimetres, written like x="250 cm"). heading = the way you fly through: 0 forward, 90 right, 180 back, 270 left.
+  gate = size of every opening on the track, in feet ("5x5"), centimetres ("178x178 cm") or metres ("2.6x1.9 m").
   All sizes and distances are real ones. The sim draws every track at 85%, so a 5x5 ft gate is 1.30 m there.
   small = optional, metres: smaller square openings that hang in the middle of where the gate openings would be (gate, ladder and box only).
 
@@ -1483,8 +1483,8 @@ function trackFromXML(txt) {
   if (pe) { const l = pe.textContent.match(/line(?: number)? (\d+)/i); bad(/^\s*</.test(txt) ? `The XML has a mistake${l ? ' near line ' + l[1] : ''}. Check that every quote and every < > is closed.` : 'That is not an XML file.'); }
   const root = doc.documentElement, tag = e => { const t = e.localName.toLowerCase(); return XML_ALSO[t] || t; }; if (tag(root) != 'track') bad(`This XML is not a Five Inch track: it starts with <${root.localName.slice(0, 20)}>, not <track>.`);
   const at = (e, ...ks) => { for (const x of e.attributes) if (ks.includes(x.localName.toLowerCase())) return x.value.trim(); return null; }, yes = v => /^(yes|true|1|back)$/i.test(v || ''), clean = (s, n) => String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
-  const num = (e, who, lo, hi, def, ...ks) => { const s = at(e, ...ks); if (s == null || s == '') { if (def === undefined) bad(`${who}: ${ks[0]} is missing.`); return def; } const v = Number(s.replace(',', '.').replace(/\s*(m|°|deg)$/i, '')); if (!isFinite(v)) bad(`${who}: ${ks[0]}="${clean(s, 20)}" is not a number.`); if (v < lo || v > hi) bad(`${who}: ${ks[0]} must be from ${lo} to ${hi}.`); return v; };
-  const g = (at(root, 'gate', 'size') || '5x5').match(/^([\d.,]+)\s*[x×*]\s*([\d.,]+)\s*(m|ft)?$/i); if (!g) bad('The gate size must look like "5x5" (feet) or "2.6x1.9 m".'); let size = [g[1], g[2]].map(v => +v.replace(',', '.') * (/^m$/i.test(g[3] || '') ? 1 : .3048)); if (!size.every(v => v >= .9 && v <= 5)) bad('The gate opening must be from 0.9 to 5 metres (3 to 16 feet).'); size = size.map(v => +v.toFixed(3)); if (size + '' == SIZES.std) size = 'std'; else if (size + '' == SIZES.champ) size = 'champ';
+  const num = (e, who, lo, hi, def, ...ks) => { const s = at(e, ...ks); if (s == null || s == '') { if (def === undefined) bad(`${who}: ${ks[0]} is missing.`); return def; } const cm = /\d\s*cm\s*$/i.test(s), v = Number(s.replace(',', '.').replace(/\s*(cm|m|°|deg)\s*$/i, '')) * (cm ? .01 : 1); if (!isFinite(v)) bad(`${who}: ${ks[0]}="${clean(s, 20)}" is not a number.`); if (v < lo || v > hi) bad(`${who}: ${ks[0]} must be from ${lo} to ${hi}.`); return v; };
+  const g = (at(root, 'gate', 'size') || '5x5').trim().match(/^([\d.,]+)\s*(cm|m|ft)?\s*(?:[x×*]|by)\s*([\d.,]+)\s*(cm|m|ft)?$/i); if (!g) bad('The gate size must look like "5x5" (feet), "178x178 cm" or "2.6x1.9 m".'); const wd = +g[1].replace(',', '.'), ht = +g[3].replace(',', '.'), unit = (g[4] || g[2] || (Math.min(wd, ht) >= 30 ? 'cm' : 'ft')).toLowerCase(); /* 178x178 without a unit can only be centimetres */ let size = [[wd, g[2] || unit], [ht, unit]].map(([v, u]) => v * { cm: .01, m: 1, ft: .3048 }[u.toLowerCase()]); if (!size.every(v => v >= .9 && v <= 5)) bad('The gate opening must be from 0.9 to 5 metres (3 to 16 feet).'); size = size.map(v => +v.toFixed(3)); if (size + '' == SIZES.std) size = 'std'; else if (size + '' == SIZES.champ) size = 'champ';
   const all = [...root.children], group = k => all.find(e => tag(e) == k), list = (group('objects') ? [...group('objects').children] : all.filter(e => XML_KINDS[tag(e)])), O = new Map(); if (!list.length) bad('There are no objects in this track.'); if (list.length > 150) bad('That is more than 150 objects.');
   list.forEach((e, i) => {
     const t = tag(e), kind = XML_KINDS[t], id = clean(at(e, 'id', 'name') || String(i + 1), 24), who = `${t[0].toUpperCase() + t.slice(1)} ${id}`; if (!kind) bad(`The sim has no object called <${clean(t, 20)}>. Use ${Object.keys(XML_KINDS).join(', ')}.`); if (O.has(id)) bad(`Two objects have the id "${id}".`);
