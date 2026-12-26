@@ -62,7 +62,7 @@ dl{display:flex;gap:3.5rem;margin:.75rem 0 1rem}dt{font-size:.9rem;color:var(--d
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 1rem;padding-top:.9rem}h1{font-size:2rem}#radio{order:3;width:100%}nav{gap:0;justify-content:space-between}nav button{font-size:1rem}}
 @media(max-height:560px) and (min-width:561px){header{padding:.5rem var(--pad) 0}h1{font-size:1.6rem}nav button{min-height:2.75rem;font-size:1rem}#body{padding-top:.6rem}.tracks{grid-template-columns:repeat(4,1fr)}.trk svg{height:3.75rem;margin-bottom:.25rem}.trk span{padding:.5rem 1rem .3rem}.stick{padding-top:.4rem}.stick button,.big button{min-height:2.9rem}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>6.15</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>6.18</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
 <script>
@@ -784,7 +784,7 @@ const GLSL = `#version 300 es
 precision highp float;precision highp int;precision highp sampler2DShadow;
 uniform mat4 uVP,uSM;uniform mat3 uCamR;uniform vec4 uLens;uniform vec3 uCam;uniform float uT;uniform sampler2DShadow uShadow;uniform sampler2D uNoise,uWear;uniform vec4 uField;
 /* camera lens: image radius = tan(k*angle)/k. uLens = scale x, scale y, k */
-vec4 proj(vec3 w){vec3 c=(w-uCam)*uCamR;float d=length(c)+1e-6,q=length(c.xy)+1e-7,t=atan(q,-c.z);vec2 p=c.xy/q*tan(uLens.z*min(t,2.25))/uLens.z*uLens.xy;
+vec4 proj(vec3 w){vec3 c=(w-uCam)*uCamR;float d=length(c)+1e-6,q=length(c.xy)+1e-7,t=atan(q,-c.z);vec2 p=c.xy/q*tan(min(uLens.z*min(t,2.25),1.507))/uLens.z*uLens.xy;
  if(t>2.25)return vec4(p*d,-2.*d,d);const float n=.012,f=1600.;return vec4(p*d,(f+n)/(f-n)*d-2.*f*n/(f-n),d);} // well behind the camera: cut off, still far outside the picture
 const vec3 SUN=normalize(vec3(.55,.58,.40));const vec3 SUNC=vec3(1.,.90,.74)*3.2;
 float shade(vec3 p){vec3 s=(uSM*vec4(p,1.)).xyz*.5+.5;if(any(lessThan(s,vec3(0.)))||any(greaterThan(s,vec3(1.))))return 1.;s.z-=.0011;float e=.00028;
@@ -1231,7 +1231,7 @@ if (Store.get('ver', 0) < 8) { if (quadCfg.build == 'hq' && pids.t && (pids.rp =
 if (Store.get('ver', 0) < 9) { if (cfg.res != 100) { const want = cfg.res / 100 * screenPx()[1]; cfg.size = PICS.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a); cfg.res = 100; Store.set('cfg', cfg); } Store.set('ver', 9); } // the old percentage becomes the nearest real picture size
 if (Store.get('ver', 0) < 10) { if (cfg.fov == 132 && cfg.lens == 100) { cfg.fov = 128; cfg.lens = 90; Store.set('cfg', cfg); } Store.set('ver', 10); } // the lens as measured from the author's own goggle video against the gyro in his blackbox; a lens the pilot set himself is kept
 if (Store.get('ver', 0) < 13) { try { localStorage.removeItem('fiveinch.best.butter'); } catch { } Store.set('ver', 13); } // the Flyingbutter track got gates of 50 cm
-if (Store.get('ver', 0) < 14) { try { localStorage.removeItem('fiveinch.best.mail-321af26c7b07'); } catch { } Store.set('ver', 14); } // Seskines vasara 2 got gates 20% smaller
+if (Store.get('ver', 0) < 16) { try { localStorage.removeItem('fiveinch.best.mail-321af26c7b07'); } catch { } Store.set('ver', 16); } // Seskines vasara 2 got other gates, 15% smaller than in the file
 if (!BUILDS[quadCfg.build]) { quadCfg.build = 'hq'; if (quadCfg.cam == 55 && pids.t && pids.rp == DRIPPUH.pids.rp) quadCfg.cam = 60; Store.set('quad', quadCfg); } // the VelociDrone-style quad of 2.8 and 2.9 is gone: back to the Drippuh
 const PROPS = { blue: [.02, .16, .42], pink: [.72, .05, .38], grey: [.16, .17, .19] };
 const saveAll = () => { Store.set('cfg', cfg); Store.set('quad', quadCfg); Store.set('rates', rates); Store.set('pids', pids); };
@@ -1427,27 +1427,27 @@ const SHARED = [{"f":"m-321af26c7b07.xml","x":"\u003ctrack name=\"Seskines vasar
 const MAILBOX = 'https://script.google.com/macros/s/AKfycbzvlCaXyvztsFHIePutsA3Ss-lZ-4E7d0lp1nmWlbzRjtBJXFC44Xt4NP8GRmfprUUJHw/exec'; // where the sims leave tracks for everyone: the address of the owner's Google script
 const REPO = 'https://github.com/linassnarskis2011-prog/five-inch';
 const RESIZED = {
-  '321af26c7b07': [ // Seskines vasara 2: gates of 4 by 4 ft instead of 5 by 5, 20% smaller. Gates that share a post and the flags on the posts moved with them
-    ['gate="5x5"', 'gate="4x4"'],
-    ['<gate id="PairA" x="-16.03" y="14.28"', '<gate id="PairA" x="-15.82" y="14.38"'],
-    ['<gate id="PairB" x="-13.97" y="15.32"', '<gate id="PairB" x="-14.18" y="15.22"'],
-    ['<flag id="PairFlag" x="-12.95" y="15.85" color="red" height="1.8"/>', '<flag id="PairFlag" x="-13.36" y="15.64" color="red" height="1.41"/>'],
-    ['<flag id="LadderAFlag" x="-15.76" y="27.09" color="red" height="3.8"/>', '<flag id="LadderAFlag" x="-15.97" y="26.99" color="red" height="3.02"/>'],
-    ['<flag id="LadderBFlag" x="10.56" y="11.36" color="white" height="3.8"/>', '<flag id="LadderBFlag" x="10.69" y="11.17" color="white" height="3.02"/>'],
-    ['<gate id="WeaveA" x="1.1" y="13.55"', '<gate id="WeaveA" x="1.08" y="13.32"'],
-    ['<gate id="WeaveB" x="0.9" y="11.25"', '<gate id="WeaveB" x="0.92" y="11.48"'],
-    ['y="12.4" color="white" height="1.8"', 'y="12.4" color="white" height="1.41"'],
-    ['<gate id="SideGate" x="1.65" y="24.66"', '<gate id="SideGate" x="1.33" y="25.06"'],
-    ['<over id="PairA" x="-15.27" y="14.66" height="3.4" heading="333" width="8" tall="2.8"', '<over id="PairA" x="-15.27" y="14.66" height="3.2" heading="333" width="8" tall="3.2"'],
-    ['<over id="SideGate" x="1.79" y="24.6" height="3.4" heading="25" width="3.6" tall="2.8"', '<over id="SideGate" x="1.47" y="25" height="3.2" heading="25" width="3.6" tall="3.2"'],
-    ['<over id="LadderA" x="-16.8" y="26.6" height="5.2" heading="155" width="6.5" tall="3"', '<over id="LadderA" x="-16.8" y="26.6" height="4.9" heading="155" width="6.5" tall="3.6"'],
-    ['<over id="LadderB" x="11.2" y="10.4" height="5.2" heading="236" width="6.5" tall="3"', '<over id="LadderB" x="11.2" y="10.4" height="4.9" heading="236" width="6.5" tall="3.6"'],
-    ['<over id="WeaveA" x="1.13" y="13.85" height="3.4" heading="275" width="5" tall="2.8"', '<over id="WeaveA" x="1.1" y="13.62" height="3.2" heading="275" width="5" tall="3.2"'],
-    ['<over id="WeaveB" x="0.87" y="10.95" height="3.4" heading="95" width="5" tall="2.8"', '<over id="WeaveB" x="0.9" y="11.18" height="3.2" heading="95" width="5" tall="3.2"'],
-    ['<over id="DoubleCube" x="-0.44" y="25.64" height="0.76" heading="25" width="1.6" tall="2.4"', '<over id="DoubleCube" x="-0.34" y="25.85" height="0.61" heading="25" width="1.28" tall="1.92"'],
-    ['<over id="DoubleCube" x="-0.99" y="27.17" height="2.71" heading="115" width="1.6" tall="2.4"', '<over id="DoubleCube" x="-0.78" y="27.07" height="2.17" heading="115" width="1.28" tall="1.92"'],
-    ['<over id="DoubleCube" x="1.09" y="26.19" height="2.71" heading="115" width="1.6" tall="2.4"', '<over id="DoubleCube" x="0.88" y="26.29" height="2.17" heading="115" width="1.28" tall="1.92"'],
-    ['<point x="-2.72" y="29.63" height="2.8"', '<point x="-2.72" y="29.63" height="2.3"'],
+  '321af26c7b07': [ // Seskines vasara 2: gates 15% smaller than in the file. Gates that share a post and the flags on the posts moved with them
+    ['gate="5x5"', 'gate="1.295x1.295 m"'],
+    ['<gate id="PairA" x="-16.03" y="14.28"', '<gate id="PairA" x="-15.88" y="14.36"'],
+    ['<gate id="PairB" x="-13.97" y="15.32"', '<gate id="PairB" x="-14.12" y="15.24"'],
+    ['<flag id="PairFlag" x="-12.95" y="15.85" color="red" height="1.8"/>', '<flag id="PairFlag" x="-13.26" y="15.69" color="red" height="1.51"/>'],
+    ['<flag id="LadderAFlag" x="-15.76" y="27.09" color="red" height="3.8"/>', '<flag id="LadderAFlag" x="-15.92" y="27.02" color="red" height="3.22"/>'],
+    ['<flag id="LadderBFlag" x="10.56" y="11.36" color="white" height="3.8"/>', '<flag id="LadderBFlag" x="10.66" y="11.22" color="white" height="3.22"/>'],
+    ['<gate id="WeaveA" x="1.1" y="13.55"', '<gate id="WeaveA" x="1.08" y="13.38"'],
+    ['<gate id="WeaveB" x="0.9" y="11.25"', '<gate id="WeaveB" x="0.92" y="11.42"'],
+    ['y="12.4" color="white" height="1.8"', 'y="12.4" color="white" height="1.51"'],
+    ['<gate id="SideGate" x="1.65" y="24.66"', '<gate id="SideGate" x="1.41" y="24.96"'],
+    ['<over id="PairA" x="-15.27" y="14.66" height="3.4" heading="333" width="8" tall="2.8"', '<over id="PairA" x="-15.27" y="14.66" height="3.25" heading="333" width="8" tall="3.09"'],
+    ['<over id="SideGate" x="1.79" y="24.6" height="3.4" heading="25" width="3.6" tall="2.8"', '<over id="SideGate" x="1.55" y="24.9" height="3.25" heading="25" width="3.6" tall="3.09"'],
+    ['<over id="LadderA" x="-16.8" y="26.6" height="5.2" heading="155" width="6.5" tall="3"', '<over id="LadderA" x="-16.8" y="26.6" height="4.91" heading="155" width="6.5" tall="3.58"'],
+    ['<over id="LadderB" x="11.2" y="10.4" height="5.2" heading="236" width="6.5" tall="3"', '<over id="LadderB" x="11.2" y="10.4" height="4.91" heading="236" width="6.5" tall="3.58"'],
+    ['<over id="WeaveA" x="1.13" y="13.85" height="3.4" heading="275" width="5" tall="2.8"', '<over id="WeaveA" x="1.1" y="13.67" height="3.25" heading="275" width="5" tall="3.09"'],
+    ['<over id="WeaveB" x="0.87" y="10.95" height="3.4" heading="95" width="5" tall="2.8"', '<over id="WeaveB" x="0.9" y="11.13" height="3.25" heading="95" width="5" tall="3.09"'],
+    ['<over id="DoubleCube" x="-0.44" y="25.64" height="0.76" heading="25" width="1.6" tall="2.4"', '<over id="DoubleCube" x="-0.37" y="25.8" height="0.65" heading="25" width="1.36" tall="2.04"'],
+    ['<over id="DoubleCube" x="-0.99" y="27.17" height="2.71" heading="115" width="1.6" tall="2.4"', '<over id="DoubleCube" x="-0.83" y="27.1" height="2.30" heading="115" width="1.36" tall="2.04"'],
+    ['<over id="DoubleCube" x="1.09" y="26.19" height="2.71" heading="115" width="1.6" tall="2.4"', '<over id="DoubleCube" x="0.93" y="26.26" height="2.30" heading="115" width="1.36" tall="2.04"'],
+    ['<point x="-2.72" y="29.63" height="2.8"', '<point x="-2.72" y="29.63" height="2.39"'],
   ],
 }, resized = (id, x) => (RESIZED[id] || []).reduce((t, [a, b]) => t.replace(a, b), x); // changes the owner made to tracks that others shared; the shared file itself stays as it was
 const XML_KINDS = { gate: 'gate', ladder: 'double', box: 'cube', dive: 'dive', raised: 'high', tower: 'tower', spire: 'spire', tunnel: 'tunnel', hurdle: 'hurdle', fence: 'fence', flag: 'flag' }, XML_ALSO = { double: 'ladder', cube: 'box', high: 'raised', hoop: 'gate' };
