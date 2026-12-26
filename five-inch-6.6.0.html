@@ -47,7 +47,7 @@ nav{display:flex;margin:0 var(--pad);gap:2rem;border-bottom:1px solid var(--line
 .many{grid-template-columns:1fr;gap:.35rem;padding-bottom:1rem}.many .seg{display:grid;grid-template-columns:repeat(5,1fr)}.many .seg span{min-height:3rem}
 .step button{width:3rem;height:2.4rem;border:0;border-radius:.45rem;background:none;font-size:1.35rem;line-height:1}.step button:hover{background:#fff}.step output{min-width:3.25rem;text-align:center}.step{align-items:center}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:0 3rem}
-.go{display:flex;gap:.6rem;padding:.75rem 0}.go button,.bind button,.hand button,.hand select{min-height:2.75rem;padding:0 1.25rem;border:0;border-radius:.6rem;background:var(--soft);font-weight:600}.go .main{flex:1;background:var(--red);color:#fff}.go button:hover,.bind button:hover{filter:brightness(.95)}.stick{position:sticky;bottom:-1.5rem;background:#fff;padding:.75rem 0 1.5rem;margin-bottom:-1.5rem}.stick button,.big button{flex:1;min-height:4rem;font-size:1.3rem}.stick .main,.big .main{flex:2}
+.go{display:flex;gap:.6rem;padding:.75rem 0}.three{display:flex;gap:.5rem;flex-wrap:wrap}.go button,.bind button,.hand button,.hand select{min-height:2.75rem;padding:0 1.25rem;border:0;border-radius:.6rem;background:var(--soft);font-weight:600}.go .main{flex:1;background:var(--red);color:#fff}.go button:hover,.bind button:hover{filter:brightness(.95)}.stick{position:sticky;bottom:-1.5rem;background:#fff;padding:.75rem 0 1.5rem;margin-bottom:-1.5rem}.stick button,.big button{flex:1;min-height:4rem;font-size:1.3rem}.stick .main,.big .main{flex:2}
 kbd{display:inline-block;font:600 .85rem Barlow,sans-serif;border:1px solid #9a9fa8;border-radius:4px;padding:0 .4rem;margin:2px 3px 2px 0}kbd:not(:first-child){margin-left:.5rem}kbd+kbd{margin-left:0!important}
 .hand{grid-template-columns:1fr auto auto}.hand select{padding:0 .5rem}.hand>button{grid-column:3}.hand button[aria-pressed=true]{background:var(--ink);color:#fff}#bars{display:grid;gap:.5rem;margin:.75rem 0 .5rem}#bars div{display:grid;grid-template-columns:7rem 1fr;align-items:center}#cal #bars div{grid-template-columns:2rem 1fr}#bars i{height:1.1rem;border-radius:4px;background:linear-gradient(var(--red),var(--red)) 0/calc(var(--x)*100%) 100% no-repeat var(--soft)}
 table{border-collapse:collapse;width:100%}th{font-weight:500;text-align:left}tr:first-child th{font-size:.9rem;color:var(--dim)}td,th{padding:.3rem .5rem .3rem 0;font-variant-numeric:tabular-nums}td:last-child,th:last-child{padding-right:0}.grid input{width:100%;min-height:2.75rem;border:1px solid #cfd2d7;border-radius:.6rem;padding:0 .7rem;background:#fff}.res{padding-bottom:.5rem}.res .me td{font-weight:600}
@@ -62,7 +62,7 @@ dl{display:flex;gap:3.5rem;margin:.75rem 0 1rem}dt{font-size:.9rem;color:var(--d
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 1rem;padding-top:.9rem}h1{font-size:2rem}#radio{order:3;width:100%}nav{gap:0;justify-content:space-between}nav button{font-size:1rem}}
 @media(max-height:560px) and (min-width:561px){header{padding:.5rem var(--pad) 0}h1{font-size:1.6rem}nav button{min-height:2.75rem;font-size:1rem}#body{padding-top:.6rem}.tracks{grid-template-columns:repeat(4,1fr)}.trk svg{height:3.75rem;margin-bottom:.25rem}.trk span{padding:.5rem 1rem .3rem}.stick{padding-top:.4rem}.stick button,.big button{min-height:2.9rem}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>6.4</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>6.6</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
 <script>
@@ -470,8 +470,10 @@ const BUTTER_LAP = {"t":15.45,"line":[[-12.01,0.65,-9.28],[-11.68,0.73,-10.22],[
 /* ===== Tracks ============================================================
    Headings are compass degrees: 0 = -z (north), 90 = +x (east).
    Gate sizes are openings: "std" 5x5 ft, "champ" 7 ft wide by 6 ft tall, "real" as measured at the 2026 championship. */
-const SIZES = { std: [1.524, 1.524], champ: [2.134, 1.829], real: [2.6, 1.88] }, FO = 0.42, DP = 0.09; // FO: width of the foam around an opening; DP: half its depth
+const SIZES = { std: [1.524, 1.524], champ: [2.134, 1.829], real: [2.6, 1.88] }, CW = .345, PR = .03, FO = .42, DP = .03; // as on the Vilnius field: cloth panels CW wide hang in a frame of grey pipe of radius PR. FO: cloth, gap and pipe together; DP: half the depth that a drone can hit
 const TINTS = { red: [0.86, 0.09, 0.07], blue: [0.05, 0.22, 0.72], yellow: [0.95, 0.68, 0.03], orange: [0.95, 0.32, 0.03], white: [0.9, 0.9, 0.9], black: [0.05, 0.05, 0.06] };
+
+const RED = [.70, .030, .042], WHITE = [.82, .83, .84], GREY = [.150, .170, .195], STEEL = [.42, .45, .48], INK = [.02, .02, .022]; // cloth, pipe, ground stakes, corner joints and cords
 
 const TRACK_DEFS = [
   {
@@ -534,45 +536,76 @@ const TRACK_DEFS = [
 function heading(d) { return [Math.sin(d * RAD), 0, -Math.cos(d * RAD)]; }
 
 function buildTrack(def) {
-  const [W, H] = SIZES[def.size], boxes = [], solids = [], structs = {}, passes = [], knots = []; let gid = 0;
+  const [W, H] = SIZES[def.size] || def.size, boxes = [], solids = [], structs = {}, passes = [], knots = []; let gid = 0;
   // box: centre, half size, heading; kind chooses the printed panel
   const box = (x, y, z, hx, hy, hz, yaw, tint, kind, id, solid = true) => {
     const c = Math.cos(yaw * RAD), s = Math.sin(yaw * RAD), b = { x, y, z, hx, hy, hz, c, s, tint, kind, id }; boxes.push(b); if (solid) solids.push(b);
   };
+  const block = (x, y, z, hx, hy, hz, yaw, id) => solids.push({ x, y, z, hx, hy, hz, c: Math.cos(yaw * RAD), s: Math.sin(yaw * RAD), id }); // what a drone hits, not drawn
   for (const key in def.s) {
     const d = def.s[key], [kind, x, z] = d; gid++;
     if (kind == 'flag') {
-      const t = TINTS[d[3]], y0 = d[4] || 0; box(x, y0 + 1.5, z, 0.018, 1.5, 0.018, 0, TINTS.white, 'plain', gid); structs[key] = { kind, x, z, y0, id: gid, tint: t }; continue; // d[4]: base height, for a flag on top of a gate post
+      const y0 = d[4] || 0; box(x, y0 + 1.25, z, .014, 1.25, .014, 0, STEEL, 'pipe', gid, false); block(x, y0 + 1.5, z, .018, 1.5, .018, 0, gid); structs[key] = { kind, x, z, y0, id: gid, tint: d[3] == 'white' ? WHITE : RED }; continue; // d[4]: base height, for a flag on top of a gate post
     }
-    const yaw = d[3], t = TINTS[d[5]], r = [Math.cos(yaw * RAD), Math.sin(yaw * RAD)], at = u => [x + r[0] * u, z + r[1] * u];
-    const st = structs[key] = { kind, x, z, yaw, id: gid, levels: [] };
-    // one gate: foam posts and a beam around an opening of W by H, all FO wide. mid: another gate stands on the beam
-    const on = (yw, ox = x, oz = z, hz = DP) => { const c = Math.cos(yw * RAD), q = Math.sin(yw * RAD); return (u, y, hx, hy, k, h = hz) => box(ox + c * u, y, oz + q * u, hx, hy, h, yw, t, k, gid); }, put = on(yaw);
-    const frame = (y0, q = put, mid = false, word = 'top') => {
-      for (const s of [-1, 1]) { const u = s * (W / 2 + FO / 2), e = s < 0 ? 'L' : 'R'; q(u, y0 + H / 2, FO / 2, H / 2, 'post'); q(u, y0 + H + FO / 2, FO / 2, FO / 2, (mid ? 'mid' : 'corner') + e); }
-      q(0, y0 + H + FO / 2, W / 2, FO / 2, word);
-    }, UP = H + FO, ladder = q => { frame(0, q, true); frame(UP, q); }; // UP: the upper opening of a ladder starts on the lower gate's beam
-    const gate = y0 => { frame(y0); st.levels.push(y0 + H / 2); }, pole = (u, y0, y1, r) => box(...at(u).flatMap((v, i) => i ? [(y0 + y1) / 2, v] : [v]), r, Math.max(.01, (y1 - y0) / 2), r, yaw, TINTS.white, 'plain', gid), sill = (y0, h = FO) => { for (const s of [-1, 1]) put(s * (W / 2 + FO / 2), y0 - h / 2, FO / 2, h / 2, s < 0 ? 'baseL' : 'baseR'); put(0, y0 - h / 2, W / 2, h / 2, 'top'); };
-    if (kind == 'gate') { frame(0, put, false, key == 'S' ? 'start' : 'top'); st.levels.push(H / 2); }
-    if (kind == 'high') { const y0 = d[4], h = Math.min(FO, y0); for (const s of [-1, 1]) pole(s * (W / 2 + .05), 0, y0 - h, .022); sill(y0, h); gate(y0); }
-    if (kind == 'double') { ladder(); st.levels.push(H / 2, UP + H / 2); }
-    if (kind == 'fence') { const L = d[4] / 2; for (const s of [-1, 1]) put(s * L / 2, .62, L / 2 - .03, .6, 'top', .05); }
-    if (kind == 'tower') { for (const s of [-1, 1]) pole(s * (W / 2 + .05), 0, H, .022); sill(UP); gate(UP); st.levels.unshift(0); } // raised gate on open legs
-    if (kind == 'cube') { // four gates in a square with an open top; d[4]: two storeys
+    const yaw = d[3], r = [Math.cos(yaw * RAD), Math.sin(yaw * RAD)], at = u => [x + r[0] * u, z + r[1] * u], G = gid;
+    const st = structs[key] = { kind, x, z, yaw, id: gid, levels: [] }, mixed = d[5] == 'blue' || d[5] == 'yellow', A = d[5] == 'white' ? WHITE : RED, O = c => c == RED ? WHITE : RED;
+    /* tools for one upright plane: u runs along it, y up */
+    const plane = (yw, ox = x, oz = z) => {
+      const c = Math.cos(yw * RAD), q = Math.sin(yw * RAD), dr = (u, y, hx, hy, hz, tint, k) => box(ox + c * u, y, oz + q * u, hx, hy, hz, yw, tint, k, G, false);
+      const T = {
+        cloth: (u, y, hx, hy, tint, k = 'cloth') => dr(u, y, hx, hy, 0, tint, k), hit: (u, y, hx, hy, h = DP) => block(ox + c * u, y, oz + q * u, hx, hy, h, yw, G),
+        up: (u, a, b, R = PR, tint = GREY) => dr(u, (a + b) / 2, R, (b - a) / 2, R, tint, 'pipe'), along: (a, b, y, R = PR, tint = GREY) => dr((a + b) / 2, y, (b - a) / 2, R, R, tint, 'pipe'),
+        /* a banner across the opening: a badge over each side panel and one (or a word) in the middle. ties: which edge hangs on the pipe */
+        banner(y, tint, word) {
+          const e = W / 2 + CW / 2, m = word ? .62 : CW / 2, L = (W / 2 - m) / 2; for (const s of [-1, 1]) { T.cloth(s * e, y, CW / 2, CW / 2, tint, 'emb'); T.cloth(s * (m + L), y, L, CW / 2, tint); } T.cloth(0, y, m, CW / 2, tint, word || 'emb');
+          const w = 2 * e - .06, n = Math.round(w / .38); for (let i = 0; i <= n; i++) T.tie(-w / 2 + w * i / n, y + CW / 2 + .035, true);
+        },
+        tie(u, y, flat) { if (flat) { T.along(u - .005, u + .005, y + .01, PR + .004, INK); dr(u, y - .035, .003, .024, .003, INK, 'plain'); } else { T.up(u, y - .005, y + .005, PR + .004, INK); dr(u - Math.sign(u) * .046, y, .024, .003, .003, INK, 'plain'); } },
+        /* one gate: pipe, a banner on top and a panel down each side. ground: it stands on the grass, so the panels end above it and thin stakes go in */
+        frame(y0, side, top, o = {}) {
+          const E = W / 2 + FO - PR, t = y0 + H + FO, g = o.ground ? .25 : 0, yb = y0 + (g || .015), h = (y0 + H - yb) / 2, posts = o.posts || [-1, 1];
+          for (const s of [-1, 1]) {
+            T.cloth(s * (W / 2 + CW / 2), yb + h, CW / 2, h, side, h / CW > 2.02 ? 'sideT' : 'sideS'); T.hit(s * (W / 2 + FO / 2), (yb + t) / 2, FO / 2, (t - yb) / 2); const n = Math.round(2 * h / .36); for (let i = 0; i <= n; i++) T.tie(s * E, yb + .03 + (2 * h - .06) * i / n);
+            if (g) block(ox + c * s * E, g / 2, oz + q * s * E, .02, g / 2, .02, yw, G);
+          }
+          for (const s of posts) { T.up(s * E, y0 + (g ? g - .01 : 0), t - .02); T.up(s * E, t - .055, t + .008, PR + .005, INK); if (g) { T.up(s * E, 0, g, .015, STEEL); T.up(s * E, g - .03, g, PR + .003, INK); } }
+          T.along(-E, E, t - PR); T.banner(y0 + H + CW / 2, top, o.word); T.hit(0, y0 + H + FO / 2, W / 2, FO / 2); if (g) dr(0, .008, E, .006, .016, WHITE, 'plain');
+        },
+        /* the lower edge of a raised gate, on legs */
+        sill(y0, tint) { T.banner(y0 - 2 * PR - .015 - CW / 2, tint); T.along(-(W / 2 + FO - PR), W / 2 + FO - PR, y0 - PR); T.hit(0, y0 - FO / 2, W / 2 + FO, FO / 2); },
+        leg(u, y) { T.up(u, 0, y); T.hit(u, y / 2, PR, y / 2); },
+        /* a printed wall between two posts */
+        wall(a, b, y0, y1, tint, o = {}) {
+          const m = (a + b) / 2, hx = (b - a) / 2 - .045, hy = (y1 - y0) / 2 - .045, y = (y0 + y1) / 2, k = Math.min(hx / 2.1, hy) * .98, w = 2.1 * k; T.cloth(m, y, w, k, tint, 'wall');
+          if (hx - w > .01) for (const s of [-1, 1]) T.cloth(m + s * (hx + w) / 2, y, (hx - w) / 2, hy, tint, 'blank'); if (hy - k > .01) for (const s of [-1, 1]) T.cloth(m, y + s * (hy + k) / 2, w, (hy - k) / 2, tint, 'blank');
+          T.along(a, b, y1); T.along(a, b, y0); for (const u of o.posts || [a, b]) { T.up(u, 0, y1); T.up(u, y1 - .03, y1 + PR, PR + .005, INK); } T.hit(m, y, (b - a) / 2, (y1 - y0) / 2 + PR, o.deep || DP);
+        },
+      }; return T;
+    }, Q = plane(yaw), E = W / 2 + FO - PR, UP = H + FO, legs = y => { for (const s of [-1, 1]) Q.leg(s * E, y); }; // UP: the upper opening of a ladder starts on the lower gate's beam
+    const single = (y0, o) => { Q.frame(y0, mixed ? WHITE : A, A, o); st.levels.push(y0 + H / 2); }, ladder = (q, lo, lt, hi, ht, o = {}) => { q.frame(0, lo, lt, { ...o, ground: true }); q.frame(UP, hi, ht, o); };
+    if (kind == 'gate') single(0, { ground: true, word: key == 'S' ? 'start' : '' });
+    if (kind == 'high') { const y0 = d[4]; legs(y0); Q.sill(y0, mixed ? RED : O(A)); single(y0, {}); }
+    if (kind == 'double') { ladder(Q, mixed ? WHITE : RED, mixed ? RED : WHITE, RED, WHITE); st.levels.push(H / 2, UP + H / 2); }
+    if (kind == 'fence') { const L = d[4]; Q.wall(-L / 2, 0, .05, 1.2, WHITE); Q.wall(0, L / 2, .05, 1.2, WHITE, { posts: [L / 2] }); }
+    if (kind == 'tower') { legs(UP); Q.sill(UP, RED); single(UP, {}); st.levels.unshift(0); } // raised gate on open legs
+    if (kind == 'cube') { // four gates in a square with an open top, sharing their corner posts; d[4]: two storeys, red below and white above
       const o = st.o = W / 2 + FO; st.levels = d[4] ? [H / 2, UP + H / 2] : [H / 2]; st.top = d[4] ? 2 * UP : UP;
-      for (const a of [0, 90, 180, 270]) { const f = heading(yaw + a), q = on(yaw + a, x + f[0] * o, z + f[2] * o, .05); if (d[4]) ladder(q); else frame(0, q); }
+      for (const a of [0, 90, 180, 270]) { const f = heading(yaw + a), q = plane(yaw + a + 180, x + f[0] * E, z + f[2] * E), w = { posts: [-1] }; if (d[4]) ladder(q, RED, RED, WHITE, WHITE, w); else q.frame(0, WHITE, a % 180 ? WHITE : RED, { ...w, ground: true }); }
     }
-    if (kind == 'spire') { const y0 = d[4]; gate(0); for (const s of [-1, 1]) for (const q of [-1, 1]) pole(s * (W / 2 + FO / 2) + q * .13, H + FO, y0 - FO, .018); sill(y0); gate(y0); } // a gate on the ground and another one high above it on lattice legs
+    if (kind == 'spire') { const y0 = d[4]; single(0, { ground: true }); for (const s of [-1, 1]) for (const q of [-.17, .17]) { Q.up(s * (W / 2 + FO / 2 + q), UP, y0, .02); Q.hit(s * (W / 2 + FO / 2 + q), (UP + y0) / 2, .02, (y0 - UP) / 2, .02); } Q.sill(y0, WHITE); single(y0, {}); } // a gate on the ground and another one high above it on lattice legs
     if (kind == 'tunnel') { // gate at both ends, cloth walls between; x, z is the far end when you fly it
-      const L = d[4], f = heading(yaw); gate(0); frame(0, on(yaw, x - f[0] * L, z - f[2] * L));
-      for (const s of [-1, 1]) { const [c, e] = at(s * (W / 2 + FO / 2)); box(c - f[0] * L / 2, (H + FO) / 2, e - f[2] * L / 2, L / 2 - DP, (H + FO) / 2 - .01, .02, yaw + 90, t, 'top', gid); }
+      const L = d[4], f = heading(yaw); single(0, { ground: true }); plane(yaw, x - f[0] * L, z - f[2] * L).frame(0, A, A, { ground: true });
+      for (const s of [-1, 1]) { const [c, e] = at(s * (W / 2 + FO / 2)), w = plane(yaw + 90 * s, c - f[0] * L / 2, e - f[2] * L / 2), h = L / 2 - .1; w.wall(-h, 0, .06, UP - .05, WHITE, { deep: .02 }); w.wall(0, h, .06, UP - .05, WHITE, { deep: .02, posts: [h] }); }
     }
-    if (kind == 'hurdle') { for (const s of [-1, 1]) put(s * .762, .78, .75, .74, 'top', .05); pole(d[4] * 1.56, 0, 4.1, .035); st.levels.push(1.5); } // low banner, 10 by 5 ft, with a pole on one end (d[4]: 1 right, -1 left)
-    if (kind == 'dive') { // flat ring on four legs
-      const y = d[4], o = (W + FO) / 2; for (const s of [-1, 1]) {
-        const [a, b] = at(s * o); box(a, y, b, FO / 2, .06, W / 2 + FO, yaw, t, 'flat', gid);
-        box(x - r[1] * s * o, y, z + r[0] * s * o, W / 2, .06, FO / 2, yaw, t, 'flat', gid);
-        for (const q of [-1, 1]) box(x + r[0] * s * (o + 0.1) - r[1] * q * (o + 0.1), y / 2, z + r[1] * s * (o + 0.1) + r[0] * q * (o + 0.1), 0.022, y / 2, 0.022, yaw, TINTS.white, 'plain', gid);
+    if (kind == 'hurdle') { Q.wall(-1.51, 1.51, .06, 1.49, mixed ? WHITE : RED); Q.leg(d[4] * 1.56, 4.1); st.levels.push(1.5); } // low banner, 10 by 5 ft, with a pole on one end (d[4]: 1 right, -1 left)
+    if (kind == 'dive') { // cloth lying flat in a square of pipe on four legs
+      const y = d[4], o = (W + CW) / 2, flat = (u, v, hu, hv, tint, k) => box(x + r[0] * u - r[1] * v, y, z + r[1] * u + r[0] * v, hu, 0, hv, yaw, tint, k, G, false), L = (W - CW) / 4;
+      for (const s of [-1, 1]) {
+        for (const q of [-1, 1]) { flat(s * o, q * o, CW / 2, CW / 2, A, 'femb'); flat(s * o, q * (CW / 2 + L), CW / 2, L, A, 'fcloth'); flat(q * (CW / 2 + L), s * o, L, CW / 2, A, 'fcloth'); }
+        flat(s * o, 0, CW / 2, CW / 2, A, 'femb'); flat(0, s * o, CW / 2, CW / 2, A, 'femb');
+        const [a, b] = at(s * (W + FO) / 2); block(a, y, b, FO / 2, DP, W / 2 + FO, yaw, G); block(x - r[1] * s * (W + FO) / 2, y, z + r[0] * s * (W + FO) / 2, W / 2, DP, FO / 2, yaw, G);
+        for (const p of [plane(yaw, x - r[1] * s * E, z + r[0] * s * E), plane(yaw + 90, x + r[0] * s * E, z + r[1] * s * E)]) { p.along(-E, E, y); const n = Math.round(2 * o / .4); for (let i = 0; i <= n; i++) p.along(-o + 2 * o * i / n - .005, -o + 2 * o * i / n + .005, y, PR + .004, INK); }
+        const p = plane(yaw, x - r[1] * s * E, z + r[0] * s * E); for (const q of [-1, 1]) { p.leg(q * E, y); p.up(q * E, y - .035, y + .035, PR + .005, INK); }
       } st.y = y;
     }
   }
@@ -752,8 +785,8 @@ const SH = {
   solid: [`layout(location=0)in vec3 P;layout(location=1)in vec3 N;layout(location=2)in vec2 U;layout(location=3)in vec3 C;layout(location=4)in float I;uniform mat4 uM;out vec3 p,n,c;out vec2 u;out float id;
 void main(){vec4 w=uM*vec4(P,1.);p=w.xyz;n=mat3(uM)*N;u=U;c=C;id=I;gl_Position=proj(w.xyz);}`,
     `in vec3 p,n,c;in vec2 u;in float id;uniform sampler2D uAtlas;uniform float uNext,uLed;uniform vec3 uTint;out vec4 o;
-void main(){vec4 t=texture(uAtlas,u);vec3 k=c;float glow=0.;if(id<-1.5){k=uTint;glow=uLed;}else if(id<-.5)k=c;vec3 a=mix(mix(vec3(.86,.86,.84),k,t.r)*t.g,vec3(.30,.035,.72),t.b);vec3 N=normalize(n);if(!gl_FrontFacing)N=-N;
- float d=max(dot(N,SUN),0.)*shade(p+N*.03);float back=max(dot(-N,SUN),0.)*.22*step(.5,id);vec3 l=a*(SUNC*(d+back)+ambient(N));vec3 v=normalize(uCam-p);l+=pow(max(dot(N,normalize(v+SUN)),0.),40.)*d*.35;
+void main(){vec4 t=texture(uAtlas,u);vec3 k=c;float glow=0.,w=id>.5?1.-t.r:0.;if(id<-1.5){k=uTint;glow=uLed;}vec3 N=normalize(n),ink=k.g>.4?vec3(.70,.030,.042):vec3(.84,.85,.86);if(!gl_FrontFacing){N=-N;ink=mix(ink,k,.3);k=mix(k,vec3(.8),w*.06);}vec3 a=mix(k*t.g,ink,t.b);
+ float d=max(dot(N,SUN),0.)*shade(p+N*.03);float back=w>.5?max(dot(-N,SUN),0.)*.34*shade(p-N*.03):0.;vec3 l=a*(SUNC*(d+back)+ambient(N));vec3 v=normalize(uCam-p);l+=pow(max(dot(N,normalize(v+SUN)),0.),40.)*d*.35*(1.-w*.75);
  if(id>.5&&abs(id-uNext)<.5)l+=a*.45;l+=k*glow;o=vec4(grade(fog(l,p)),1.);}`],
   ground: [`layout(location=0)in vec2 P;out vec3 p;void main(){float h=max(uCam.y,.03),g=P.y>.999?1500.:min(1400.,h*tan(P.y*1.5700));p=vec3(uCam.x+cos(P.x)*g,0.,uCam.z+sin(P.x)*g);gl_Position=proj(p);}`,
     `in vec3 p;uniform vec4 uBlob[4];out vec4 o;void main(){float w,r;vec3 g=turf(p.xz,w,r);float d=length(p-uCam);
@@ -839,14 +872,27 @@ function buildScenery(T) {
   T.trees = trees; T.props = props; T.roofs = roofs; T.grid = new Solids(T.solids); return T;
 }
 
-const CLOTH = [.80, .81, .82]; // every gate is plain white, so green and red only ever mean the right and the wrong side
-const ATLAS = { plain: [8, 8, 16, 16], post: [16, 160, 96, 440], cornerL: [16, 640, 96, 96], midL: [16, 776, 96, 96], baseL: [16, 912, 96, 96], top: [144, 16, 864, 96], start: [144, 144, 864, 96], flag: [144, 272, 192, 736], edge: [420, 420, 64, 64] };
-function atlasCanvas() { // red = how much of the gate's colour shows, green = brightness
-  const c = document.createElement('canvas'); c.width = c.height = 2048; const g = c.getContext('2d'); g.scale(2, 2); const T = 'rgb(255,255,0)', W = 'rgb(0,255,0)', K = 'rgb(255,20,0)', f = "800 %px 'Barlow Condensed','Arial Narrow',Arial,sans-serif";
-  const P = 'rgb(0,255,255)', line = (x, y, w, h) => { g.fillStyle = P; g.fillRect(x, y, w, h); }, B = 16, [px, py, pw, ph] = ATLAS.post; g.fillStyle = T; g.fillRect(0, 0, 1024, 1024); // plain foam; blue = the purple outline, drawn past the edge so that it does not fade there
-  for (const x of [px - 12, px + pw - B]) line(x, py - 12, B + 12, ph + 24); for (const k of ['cornerL', 'midL', 'baseL']) { const [x, y, w, h] = ATLAS[k], up = k != 'baseL', dn = k != 'cornerL'; line(x - 12, y - 12, B + 12, h + 24); if (k == 'cornerL') line(x - 12, y - 12, w + 24, B + 12); if (k == 'baseL') line(x - 12, y + h - B, w + 24, B + 12); if (up) line(x + w - B, y + h - B, B + 12, B + 12); if (dn) line(x + w - B, y - 12, B + 12, B + 12); }
-  { const [x, y, w, h] = ATLAS.start; g.fillStyle = K; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = f.replace('%', 62); g.save(); g.translate(x + w / 2, y + h / 2 + 3); g.scale(1.75, 1); g.fillText('START', 0, 0); g.restore(); }
-  for (const k of ['top', 'start']) { const [x, y, w, h] = ATLAS[k]; line(x - 12, y - 12, w + 24, B + 12); line(x - 12, y + h - B, w + 24, B + 12); } line(400, 400, 104, 104);
+const ATLAS = { plain: [8, 8, 16, 16], sideS: [16, 40, 180, 657], sideT: [216, 40, 180, 810], flag: [416, 40, 230, 819], emb: [670, 40, 180, 180], cloth: [880, 40, 60, 180], blank: [960, 40, 40, 180], start: [670, 250, 330, 92], wall: [670, 372, 336, 160] };
+/* the printed cloth. red 0 = cloth, 1 = everything else; green = brightness; blue = print, which is white on red cloth and red on white cloth */
+function atlasCanvas() {
+  const c = document.createElement('canvas'); c.width = c.height = 2048; const g = c.getContext('2d'); g.scale(2, 2); g.fillStyle = 'rgb(255,255,0)'; g.fillRect(0, 0, 1024, 1024); const ink = 'rgb(0,255,255)', shade = v => `rgb(0,${v},0)`;
+  const word = (t, x, y, size, wide = 1) => { g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = `800 ${size}px 'Barlow Condensed','Arial Narrow',Arial,sans-serif`; g.save(); g.translate(x, y + size * .35); g.scale(wide, 1); g.fillText(t, 0, 0); g.restore(); };
+  /* the badge: a block of butter with wings, s wide */
+  const badge = (x, y, s) => {
+    g.save(); g.translate(x, y); g.scale(s / 100, s / 100); g.strokeStyle = g.fillStyle = ink; g.lineWidth = 6.5; g.lineJoin = 'miter'; g.lineCap = 'butt'; const poly = (...p) => { g.beginPath(); p.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.stroke(); };
+    poly([-31, 6], [13, 6], [13, 32], [-31, 32]); poly([-31, 6], [-13, -12], [31, -12], [13, 6]); poly([13, 6], [31, -12], [31, 14], [13, 32]);
+    for (const k of [-1, 1]) { g.save(); g.translate(k * 24, k < 0 ? -4 : -14); g.scale(k, 1); g.beginPath(); g.moveTo(0, 2); g.quadraticCurveTo(0, -20, 26, -30); g.quadraticCurveTo(29, -21, 22, -15); g.quadraticCurveTo(28, -11, 20, -6); g.quadraticCurveTo(23, 1, 12, 2); g.closePath(); g.fill(); g.restore(); } g.restore();
+  };
+  const hems = (k, a, b) => { const [x, y, w, h] = ATLAS[k]; g.fillStyle = shade(226); g.fillRect(x - 8, y - 8, w + 16, h + 16); g.fillStyle = shade(252); const m = 13; if (a) { g.fillRect(x - 8, y - 8, m + 8, h + 16); g.fillRect(x + w - m, y - 8, m + 8, h + 16); } if (b) { g.fillRect(x - 8, y - 8, w + 16, m + 8); g.fillRect(x - 8, y + h - m, w + 16, m + 8); } };
+  hems('sideS', 1, 1); hems('sideT', 1, 1); hems('flag', 0, 0); for (const k of ['emb', 'cloth']) hems(k, 0, 1); hems('start', 0, 0); { const [x, y, w, h] = ATLAS.start; g.fillStyle = shade(252); g.fillRect(x - 8, y - 8, w + 16, 14.6); g.fillRect(x - 8, y + h - 6.6, w + 16, 14.6); } hems('wall', 0, 0); hems('blank', 0, 0);
+  for (const k of ['sideS', 'sideT', 'flag']) { // soft folds, so that the cloth is not a flat board
+    const [x, y, w, h] = ATLAS[k], r = mulberry(k.length + h); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.filter = 'blur(9px)'; for (let i = 0; i < 9; i++) { const q = y + r() * h; g.strokeStyle = `rgba(0,${r() < .5 ? 190 : 255},0,.35)`; g.lineWidth = 12 + r() * 16; g.beginPath(); g.moveTo(x - 20, q); g.lineTo(x + w + 20, q + (r() - .5) * 190); g.stroke(); } g.restore();
+  }
+  const down = (k, top, bottom, size) => { const [x, y, w] = ATLAS[k], T = 'BUTTER', p = (bottom - top) / T.length; for (let i = 0; i < T.length; i++) word(T[i], x + (k == 'flag' ? .39 : .5) * w, y + top + p * (i + .5), size, 1.55); };
+  down('sideS', 22, 640, 94); down('sideT', 30, 785, 104); down('flag', 298, 690, 62);
+  const mid = k => { const [x, y, w, h] = ATLAS[k]; return [x + w / 2, y + h / 2]; }; badge(...mid('emb'), 124); badge(ATLAS.flag[0] + 104, ATLAS.flag[1] + 226, 104); word('START', mid('start')[0], mid('start')[1], 74, 1.7); badge(mid('wall')[0], mid('wall')[1] - 32, 92); word('BUTTER', mid('wall')[0], mid('wall')[1] + 46, 58, 1.75);
+  const eye = (x, y) => { g.fillStyle = shade(255); g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); g.fillStyle = shade(40); g.beginPath(); g.arc(x, y, 2, 0, 7); g.fill(); };
+  for (const k of ['sideS', 'sideT']) { const [x, y, w, h] = ATLAS[k]; for (const a of [x + 7, x + w - 7]) for (const b of [y + 7, y + h - 7]) eye(a, b); } { const [x, y, w, h] = ATLAS.emb; for (const a of [x + 10, x + w - 10]) for (const b of [y + 7, y + h - 7]) eye(a, b); }
   return c;
 }
 function leafCanvas() {
@@ -904,15 +950,24 @@ class Gfx {
   /* geometry helpers: 12 floats a vertex = position, normal, uv, colour, id */
   tri(o, a, b, c, n, uv, col, id) { [a, b, c].forEach((p, i) => o.push(...p, ...n, ...uv[i], ...col, id)); }
   boxGeo(o, b, id = b.id) {
-    const R = (x, y, z) => [b.x + b.c * x - b.s * z, b.y + y, b.z + b.s * x + b.c * z], N = (x, y, z) => [b.c * x - b.s * z, y, b.s * x + b.c * z], { hx, hy, hz } = b, S = 1024, reg = (k) => { const a = ATLAS[k]; return [a[0] / S, a[1] / S, (a[0] + a[2]) / S, (a[1] + a[3]) / S]; }, kd = b.kind.replace(/R$/, 'L'), pl = reg(b.kind == 'plain' ? 'plain' : 'edge'), pr = ATLAS[kd] ? reg(kd) : pl; // the front and back are foam with an outline, the thin sides are all outline
+    const R = (x, y, z) => [b.x + b.c * x - b.s * z, b.y + y, b.z + b.s * x + b.c * z], N = (x, y, z) => [b.c * x - b.s * z, y, b.s * x + b.c * z], { hx, hy, hz } = b, S = 1024, reg = (k) => { const a = ATLAS[k]; return [a[0] / S, a[1] / S, (a[0] + a[2]) / S, (a[1] + a[3]) / S]; }, pl = reg('plain');
     const step = id > 0 ? .17 : id < 0 ? 9 : .55; // small enough pieces that straight edges bend the way the lens bends them
-    const face = (p, n, r, flip) => {
-      let [u0, v0, u1, v1] = r; if (flip) [u0, u1] = [u1, u0]; const L = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), nu = Math.ceil(L(p[0], p[1]) / step), nv = Math.ceil(L(p[0], p[3]) / step), m = N(...n);
+    const face = (p, n, r) => {
+      const [u0, v0, u1, v1] = r, L = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), nu = Math.ceil(L(p[0], p[1]) / step), nv = Math.ceil(L(p[0], p[3]) / step), m = N(...n);
       const at = (i, j) => { const a = i / nu, c = j / nv, k = [(1 - a) * (1 - c), a * (1 - c), a * c, (1 - a) * c]; return [R(...[0, 1, 2].map(q => p[0][q] * k[0] + p[1][q] * k[1] + p[2][q] * k[2] + p[3][q] * k[3])), [u0 + (u1 - u0) * a, v1 + (v0 - v1) * c]]; };
       for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const A = at(i, j), B = at(i + 1, j), C = at(i + 1, j + 1), D = at(i, j + 1); this.tri(o, A[0], B[0], C[0], m, [A[1], B[1], C[1]], b.tint, id); this.tri(o, A[0], C[0], D[0], m, [A[1], C[1], D[1]], b.tint, id); }
     };
-    const fl = /R$/.test(b.kind); face([[-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]], [0, 0, 1], pr, fl); face([[hx, -hy, -hz], [-hx, -hy, -hz], [-hx, hy, -hz], [hx, hy, -hz]], [0, 0, -1], pr, !fl);
-    const tp = b.kind == 'flat' ? reg(hx > hz ? 'top' : 'post') : pl; face([[-hx, hy, hz], [hx, hy, hz], [hx, hy, -hz], [-hx, hy, -hz]], [0, 1, 0], tp); face([[-hx, -hy, -hz], [hx, -hy, -hz], [hx, -hy, hz], [-hx, -hy, hz]], [0, -1, 0], tp); face([[hx, -hy, hz], [hx, -hy, -hz], [hx, hy, -hz], [hx, hy, hz]], [1, 0, 0], pl); face([[-hx, -hy, -hz], [-hx, -hy, hz], [-hx, hy, hz], [-hx, hy, -hz]], [-1, 0, 0], pl);
+    if (b.kind == 'pipe') { // round, along its longest side
+      const ax = hy >= hx, l = ax ? hy : hx, r = ax ? hx : hy, K = r > .02 ? 8 : 6, n = Math.max(1, Math.ceil(2 * l / step)), uv = [[.015, .015], [.016, .015], [.015, .016]], P = (t, a, k) => { const c = Math.cos(a) * k, s = Math.sin(a) * k; return ax ? [c, t, s] : [t, c, s]; };
+      const push = (t, a) => o.push(...R(...P(t, a, r)), ...N(...(ax ? [Math.cos(a), 0, Math.sin(a)] : [0, Math.cos(a), Math.sin(a)])), ...uv[0], ...b.tint, id);
+      for (let i = 0; i < n; i++) for (let k = 0; k < K; k++) { const t0 = -l + 2 * l * i / n, t1 = -l + 2 * l * (i + 1) / n, a0 = k / K * 6.28319, a1 = (k + 1) / K * 6.28319, q = ax ? [[t0, a0], [t1, a0], [t1, a1], [t0, a0], [t1, a1], [t0, a1]] : [[t0, a0], [t1, a1], [t1, a0], [t0, a0], [t0, a1], [t1, a1]]; for (const [t, a] of q) push(t, a); }
+      if (l < .05 || r > .025) for (const e of [-1, 1]) for (let k = 0; k < K; k++) { const a0 = k / K * 6.28319, a1 = (k + 1) / K * 6.28319, A = R(...P(e * l, 0, 0)), B = R(...P(e * l, a0, r)), C = R(...P(e * l, a1, r)), n = ax ? [0, e, 0] : N(e, 0, 0), f = (e > 0) == ax; this.tri(o, A, f ? C : B, f ? B : C, n, uv, b.tint, id); } return;
+    }
+    if (b.kind != 'plain') { // cloth: one sheet, printed on the side you fly in from; the print shows through to the back
+      if (b.kind[0] == 'f') return face([[-hx, 0, hz], [hx, 0, hz], [hx, 0, -hz], [-hx, 0, -hz]], [0, 1, 0], reg(b.kind.slice(1))); return face([[-hx, -hy, 0], [hx, -hy, 0], [hx, hy, 0], [-hx, hy, 0]], [0, 0, 1], reg(b.kind));
+    }
+    face([[-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]], [0, 0, 1], pl); face([[hx, -hy, -hz], [-hx, -hy, -hz], [-hx, hy, -hz], [hx, hy, -hz]], [0, 0, -1], pl);
+    face([[-hx, hy, hz], [hx, hy, hz], [hx, hy, -hz], [-hx, hy, -hz]], [0, 1, 0], pl); face([[-hx, -hy, -hz], [hx, -hy, -hz], [hx, -hy, hz], [-hx, -hy, hz]], [0, -1, 0], pl); face([[hx, -hy, hz], [hx, -hy, -hz], [hx, hy, -hz], [hx, hy, hz]], [1, 0, 0], pl); face([[-hx, -hy, -hz], [-hx, -hy, hz], [-hx, hy, hz], [-hx, hy, -hz]], [-1, 0, 0], pl);
   }
   buildTrees() {
     this.vTree = [0, 1, 2].map(kind => {
@@ -935,10 +990,14 @@ class Gfx {
   }
 
   setTrack(T) {
-    const gl = this.gl, o = []; for (const b of T.boxes.concat(T.props)) this.boxGeo(o, b.id > 0 ? { ...b, tint: CLOTH } : b); const S = 1024;
+    const gl = this.gl, o = []; for (const b of T.boxes.concat(T.props)) this.boxGeo(o, b); const S = 1024;
     for (const k in T.structs) { // flags
       const s = T.structs[k];
-      if (s.kind == 'flag') { const a = ATLAS.flag, seg = 10, w = y => .62 * Math.sqrt(Math.max(0, 1 - ((y - .1) / 1) ** 4)); for (let i = 0; i < seg; i++) { const y0 = i / seg, y1 = (i + 1) / seg, q = (u, y) => [s.x + u * w(y) * .92, .75 + (s.y0 || 0) + y * 2.35, s.z + Math.sin(u * 3 + y * 2) * .09 * u], uv = (u, y) => [(a[0] + u * a[2]) / S, (a[1] + (1 - y) * a[3]) / S], n1 = [.2, 0, .98]; const A = q(0, y0), B = q(1, y0), D = q(1, y1), E = q(0, y1); this.tri(o, A, B, D, n1, [uv(0, y0), uv(1, y0), uv(1, y1)], s.tint, s.id); this.tri(o, A, D, E, n1, [uv(0, y0), uv(1, y1), uv(0, y1)], s.tint, s.id); } continue; }
+      if (s.kind == 'flag') { // a feather flag: the pole bends over at the top, the cloth is widest there and narrow at the foot
+        const a = ATLAS.flag, seg = 16, F = .70, HF = 2.45, lo = y => .56 * Math.max(0, (y - .55) / .45) ** 2.4, hi = y => y < .15 ? .05 + .40 * (y / .15) ** .8 : .45 + .15 * (y - .15) / .85;
+        const q = (u, y) => { const x = lo(y) + (hi(y) - lo(y)) * u; return [s.x + x, .62 + (s.y0 || 0) + y * HF, s.z + Math.sin(x * 5 + y * 3) * .07 * u]; }, uv = (u, y) => [(a[0] + (lo(y) + (hi(y) - lo(y)) * u) / F * a[2]) / S, (a[1] + (1 - y) * a[3]) / S], n1 = [.2, 0, .98];
+        for (let i = 0; i < seg; i++) for (let k = 0; k < 3; k++) { const y0 = i / seg, y1 = (i + 1) / seg, u0 = k / 3, u1 = (k + 1) / 3, A = q(u0, y0), B = q(u1, y0), C = q(u1, y1), D = q(u0, y1); this.tri(o, A, B, C, n1, [uv(u0, y0), uv(u1, y0), uv(u1, y1)], s.tint, s.id); this.tri(o, A, C, D, n1, [uv(u0, y0), uv(u1, y1), uv(u0, y1)], s.tint, s.id); } continue;
+      }
     }
     for (const [x, y, z, h, e, t] of T.roofs) for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, b = a + Math.PI / 2, m = a + Math.PI / 4, R = h * 1.414, u = [[.015, .015], [.016, .015], [.015, .016]]; const nn = [Math.cos(m) * .48, .87, Math.sin(m) * .48], mid = (p, q) => p.map((v, k) => (v + q[k]) / 2), split = (A, B, C, d) => { if (!d) return this.tri(o, A, B, C, nn, u, t, 0); const p = mid(A, B), q = mid(B, C), w = mid(C, A); split(A, p, w, d - 1); split(p, B, q, d - 1); split(w, q, C, d - 1); split(p, q, w, d - 1); }; split([x + Math.cos(b) * R, y, z + Math.sin(b) * R], [x + Math.cos(a) * R, y, z + Math.sin(a) * R], [x, y + e, z], 2); }
     if (this.vStatic) { gl.deleteVertexArray(this.vStatic); for (const v of this.vTI) gl.deleteBuffer(v.b); gl.deleteVertexArray(this.vLine); }
@@ -1338,8 +1397,101 @@ function finish(r) { if (run != r) return; const rows = [{ n: 'You', t: r.fin, b
 function quit() { run = null; mode = 'menu'; Sound.quiet(); UI.show('fly'); }
 const act = k => { if (mode != 'fly' || !run) return; if (k == 'reset') { run.back(); } else run.restart(); };
 addEventListener('action', e => act(e.detail));
-addEventListener('keydown', e => { if (e.repeat || e.target.closest?.('input,select')) return; if (e.code == 'KeyR') act('reset'); if (e.code == 'Backspace') act('restart'); if (e.code == 'KeyF') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => { }); if (e.code == 'Escape') { if (mode == 'fly') pause(); else if (mode == 'pause' && performance.now() - UI.opened > 250) fly(); } });
+addEventListener('keydown', e => { if (e.repeat || e.target.closest?.('input,select,textarea')) return; if (e.code == 'KeyR') act('reset'); if (e.code == 'Backspace') act('restart'); if (e.code == 'KeyF') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => { }); if (e.code == 'Escape') { if (mode == 'fly') pause(); else if (mode == 'pause' && performance.now() - UI.opened > 250) fly(); } });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && mode == 'fly' && cfg.full && performance.now() - UI.closed > 800) pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('radiolost', () => { if (mode == 'fly') { pause(); UI.note('The radio disconnected. Plug it back in, then resume.'); } });
+</script>
+<script>
+/* ===== Tracks as XML files ===============================================
+   x = metres to the right, y = metres forward, heading = the way you fly through, in compass degrees (0 forward, 90 right).
+   Own tracks are kept as their XML text, so a later version of the sim reads them afresh. */
+const XML_KINDS = { gate: 'gate', ladder: 'double', box: 'cube', dive: 'dive', raised: 'high', tower: 'tower', spire: 'spire', tunnel: 'tunnel', hurdle: 'hurdle', fence: 'fence', flag: 'flag' }, XML_ALSO = { double: 'ladder', cube: 'box', high: 'raised', hoop: 'gate' };
+const XML_HELP = `
+  Five Inch track file. Change it in any text editor, then open it in the sim: Fly, More, Track file, Open.
+
+  x = metres to the right, y = metres forward. heading = the way you fly through: 0 forward, 90 right, 180 back, 270 left.
+  gate = size of every opening on the track, in feet ("5x5") or metres ("2.6x1.9 m").
+
+  objects:  gate, ladder (two gates on top of each other), box (dive in from the top; levels="1" or "2"), dive (lies flat; height),
+            raised (a gate on legs; height of its lower edge), tower (a gate standing on open legs), spire (one gate low, one at height),
+            tunnel (length), hurdle (low banner you fly over; pole="left" or "right"), fence (length; only in the way), flag.
+            color = red, white or mixed.
+  course:   the order you fly. The first one is the start gate.
+            <fly id="A"/>                      through it
+            <fly id="A" back="yes"/>           through it from the other side
+            <fly id="B" level="top"/>          the upper opening of a ladder, box or spire (or "bottom")
+            <fly id="C" in="top"/>             dive into a box; the next <fly id="C"/> goes out of its front
+            <fly id="F" side="right"/>         past a flag, on its right side (or "left")
+            <over id="A"/>                     over the top of it
+            <point x="5" y="9" height="3"/>    only bends the racing line
+  Leave out heading, side or the whole course and the sim works them out from the order of the objects.
+`;
+
+function trackToXML(d) {
+  const a = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), n = v => String(+(+v).toFixed(2)), el = (t, o) => `<${t}${Object.entries(o).filter(([, v]) => v != null && v !== '').map(([k, v]) => ` ${k}="${a(v)}"`).join('')}/>`, deg = v => n((v % 360 + 360) % 360), name = Object.fromEntries(Object.entries(XML_KINDS).map(([k, v]) => [v, k])), I = k => d.ids?.[k] || k; // the names the pilot gave
+  const colour = { blue: 'mixed', yellow: 'mixed', white: 'white' }, objects = Object.entries(d.s).map(([id, s]) => {
+    const [k, x, z] = s, o = { id: I(id), x: n(x), y: n(-z) }; if (k == 'flag') return el('flag', { ...o, color: s[3] == 'white' ? 'white' : 'red', height: s[4] ? n(s[4]) : null });
+    o.heading = deg(s[3]); if (k == 'dive' || k == 'high' || k == 'spire') o.height = n(s[4]); if (k == 'tunnel' || k == 'fence') o.length = n(s[4]); if (k == 'hurdle') o.pole = s[4] < 0 ? 'left' : 'right'; if (k == 'cube') o.levels = s[4] ? 2 : 1; if (k != 'fence' && k != 'cube') o.color = colour[s[5]] || 'red'; return el(name[k], o);
+  });
+  const course = d.q.map(e => {
+    if (e[0] == 'via') return el('point', { x: n(e[1]), y: n(-e[3]), height: n(e[2]), heading: deg(e[4]), pitch: e[5] ? n(e[5]) : null }); if (e[0] == 'over') return el('over', { id: I(e[1]), x: n(e[2]), y: n(-e[4]), height: n(e[3]), heading: deg(e[5]), width: n(e[6] || 9), tall: n(e[7] || 6.4) });
+    const k = d.s[e[0]][0]; if (k == 'flag') return el('fly', { id: I(e[0]), side: e[3] == 'R' ? 'right' : 'left', heading: deg(e[2]) }); if (e[1] == 'in') return el('fly', { id: I(e[0]), in: 'top' });
+    const two = k == 'double' || k == 'spire' || (k == 'cube' && d.s[e[0]][4]); return el('fly', { id: I(e[0]), level: two ? (e[2] ? 'top' : 'bottom') : null, back: e[1] == -1 ? 'yes' : null });
+  });
+  const size = typeof d.size == 'string' && d.size != 'real' ? { std: '5x5', champ: '7x6' }[d.size] : (Array.isArray(d.size) ? d.size : SIZES[d.size]).map(n).join('x') + ' m', line = d.line ? `\n  <!-- the racing line, a point about every metre: x,y,height -->\n  <line>\n${d.line.reduce((L, p, i) => { (i % 8 ? L[L.length - 1] : L[L.push([]) - 1]).push([n(p[0]), n(-p[2]), n(p[1])].join(',')); return L; }, []).map(r => '    ' + r.join(' ')).join('\n')}\n  </line>` : '';
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<!--${XML_HELP.replace(/--/g, '- -')}-->\n<track name="${a(d.name)}" gate="${size}" behind="${n(d.back || 5)}"${d.note ? ` note="${a(d.note)}"` : ''}>\n  <objects>\n    ${objects.join('\n    ')}\n  </objects>\n  <course>\n    ${course.join('\n    ')}\n  </course>${line}\n</track>\n`;
+}
+
+/* XML text -> a track. Throws an Error whose message tells the pilot what to change */
+function trackFromXML(txt) {
+  const bad = m => { throw new Error(m); }; if (txt.length > 1e6) bad('That file is too big for a track.'); const doc = new DOMParser().parseFromString(txt.replace(/^[\uFEFF\s]+/, ''), 'application/xml'), pe = doc.querySelector('parsererror');
+  if (pe) { const l = pe.textContent.match(/line(?: number)? (\d+)/i); bad(/^\s*</.test(txt) ? `The XML has a mistake${l ? ' near line ' + l[1] : ''}. Check that every quote and every < > is closed.` : 'That is not an XML file.'); }
+  const root = doc.documentElement, tag = e => { const t = e.localName.toLowerCase(); return XML_ALSO[t] || t; }; if (tag(root) != 'track') bad(`This XML is not a Five Inch track: it starts with <${root.localName.slice(0, 20)}>, not <track>.`);
+  const at = (e, ...ks) => { for (const x of e.attributes) if (ks.includes(x.localName.toLowerCase())) return x.value.trim(); return null; }, yes = v => /^(yes|true|1|back)$/i.test(v || ''), clean = (s, n) => String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
+  const num = (e, who, lo, hi, def, ...ks) => { const s = at(e, ...ks); if (s == null || s == '') { if (def === undefined) bad(`${who}: ${ks[0]} is missing.`); return def; } const v = Number(s.replace(',', '.').replace(/\s*(m|°|deg)$/i, '')); if (!isFinite(v)) bad(`${who}: ${ks[0]}="${clean(s, 20)}" is not a number.`); if (v < lo || v > hi) bad(`${who}: ${ks[0]} must be from ${lo} to ${hi}.`); return v; };
+  const g = (at(root, 'gate', 'size') || '5x5').match(/^([\d.,]+)\s*[x×*]\s*([\d.,]+)\s*(m|ft)?$/i); if (!g) bad('The gate size must look like "5x5" (feet) or "2.6x1.9 m".'); let size = [g[1], g[2]].map(v => +v.replace(',', '.') * (/^m$/i.test(g[3] || '') ? 1 : .3048)); if (!size.every(v => v >= .9 && v <= 5)) bad('The gate opening must be from 0.9 to 5 metres (3 to 16 feet).'); size = size.map(v => +v.toFixed(3)); if (size + '' == SIZES.std) size = 'std'; else if (size + '' == SIZES.champ) size = 'champ';
+  const all = [...root.children], group = k => all.find(e => tag(e) == k), list = (group('objects') ? [...group('objects').children] : all.filter(e => XML_KINDS[tag(e)])), O = new Map(); if (!list.length) bad('There are no objects in this track.'); if (list.length > 150) bad('That is more than 150 objects.');
+  list.forEach((e, i) => {
+    const t = tag(e), kind = XML_KINDS[t], id = clean(at(e, 'id', 'name') || String(i + 1), 24), who = `${t[0].toUpperCase() + t.slice(1)} ${id}`; if (!kind) bad(`The sim has no object called <${clean(t, 20)}>. Use ${Object.keys(XML_KINDS).join(', ')}.`); if (O.has(id)) bad(`Two objects have the id "${id}".`);
+    const c = (at(e, 'color', 'colour') || '').toLowerCase(), o = { id, kind, who, x: num(e, who, -250, 250, undefined, 'x'), z: -num(e, who, -250, 250, undefined, 'y'), yaw: num(e, who, -360, 360, null, 'heading', 'yaw', 'dir'), c: { white: 'white', mixed: 'blue', blue: 'blue', yellow: 'blue' }[c] || 'red' };
+    const H = typeof size == 'string' ? SIZES[size][1] : size[1]; if (kind == 'flag') o.d = num(e, who, 0, 12, 0, 'height'); if (kind == 'dive') o.d = num(e, who, 1.2, 12, 2.6, 'height'); if (kind == 'high') o.d = num(e, who, .45, 12, 2.5, 'height'); if (kind == 'spire') o.d = num(e, who, +(H + 1).toFixed(2), 14, 5.5, 'height'); if (kind == 'tunnel') o.d = num(e, who, 1.5, 30, 5, 'length'); if (kind == 'fence') o.d = num(e, who, 1, 30, 5, 'length'); if (kind == 'hurdle') o.d = /left/i.test(at(e, 'pole') || '') ? -1 : 1; if (kind == 'cube') o.d = num(e, who, 1, 2, 1, 'levels') > 1.5 ? 1 : 0; O.set(id, o);
+  });
+  const C = group('course'), steps = C ? [...C.children] : list.filter(e => tag(e) != 'fence').flatMap((e, i) => tag(e) == 'box' ? [e, e] : [e]), top = o => { const H = typeof size == 'string' ? SIZES[size][1] : size[1], U = H + FO; return o.kind == 'double' || (o.kind == 'cube' && o.d) || o.kind == 'tower' ? 2 * U : o.kind == 'high' || o.kind == 'spire' ? o.d + U : o.kind == 'dive' ? o.d : o.kind == 'flag' ? 3 : o.kind == 'hurdle' ? 1.5 : U; };
+  if (steps.length < 2) bad('The course needs at least two things to fly through.'); if (steps.length > 200) bad('The course is longer than 200 steps.'); const seen = new Set();
+  const Q = steps.map((e, i) => {
+    const t = tag(e), who = `Course step ${i + 1}`; if (t == 'point') return { t, x: num(e, who, -250, 250, undefined, 'x'), z: -num(e, who, -250, 250, undefined, 'y'), y: num(e, who, .5, 40, 1.5, 'height'), yaw: num(e, who, -360, 360, null, 'heading'), pitch: num(e, who, -90, 90, 0, 'pitch') };
+    if (C && t != 'fly' && t != 'over') bad(`${who}: <${clean(t, 20)}> is not known here. Use <fly>, <over> or <point>.`); const id = C ? clean(at(e, 'id') || '', 24) : [...O.keys()][list.indexOf(e)], o = O.get(id); if (!o) bad(id ? `${who}: there is no object with the id "${id}".` : `${who}: id is missing.`);
+    if (t == 'over') return { t, o, x: num(e, who, -250, 250, o.x, 'x'), z: -num(e, who, -250, 250, -o.z, 'y'), yaw: num(e, who, -360, 360, null, 'heading'), w: num(e, who, 1, 20, null, 'width'), h: num(e, who, 1, 20, null, 'tall'), y: num(e, who, .5, 40, null, 'height') };
+    if (o.kind == 'fence') bad(`${who}: a fence is only in the way, you cannot fly through it.`); const lv = (at(e, 'level') || '').toLowerCase(), first = !seen.has(o); seen.add(o); const into = o.kind == 'cube' && (C ? /top|yes/i.test(at(e, 'in') || '') : first);
+    return { t: 'fly', o, x: o.x, z: o.z, yaw: o.kind == 'flag' ? num(e, who, -360, 360, null, 'heading') : null, side: (at(e, 'side') || '').toLowerCase(), back: yes(at(e, 'back')), lv: /top|up|2/.test(lv) ? 1 : 0, into };
+  });
+  const S = Q[0].o; if (Q[0].t != 'fly' || !/^(gate|double|high|tower|spire|tunnel)$/.test(S.kind)) bad('The course must begin with a gate: that is the start.');
+  /* what was left out: a heading follows from the things before and after it, and a flag is on the inside of the turn */
+  const N = Q.length, near = (i, k) => { const q = Q[i]; for (let j = 1; j < N; j++) { const p = Q[(i + k * j + N * j) % N]; if (Math.hypot(p.x - q.x, p.z - q.z) > .5) return p; } return q; }, bearing = (a, b) => { const v = Math.atan2(b.x - a.x, -(b.z - a.z)) / RAD; return +((v + 360) % 360).toFixed(1); }, go = i => bearing(near(i, -1), near(i, 1));
+  Q.forEach((q, i) => { if (q.o && q.t == 'fly' && q.o.kind != 'flag' && q.o.yaw == null) q.o.yaw = (go(i) + (q.back ? 180 : 0)) % 360; }); for (const o of O.values()) o.yaw ??= 0;
+  const keys = new Map(); keys.set(S, 'S'); let k = 0; for (const o of O.values()) if (o != S) keys.set(o, 'o' + ++k); const s = {}; for (const o of O.values()) s[keys.get(o)] = o.kind == 'flag' ? ['flag', o.x, o.z, o.c == 'white' ? 'white' : 'red', o.d] : [o.kind, o.x, o.z, o.yaw, o.d ?? 0, o.c];
+  const W = typeof size == 'string' ? SIZES[size][0] : size[0], q = Q.map((q, i) => {
+    if (q.t == 'point') return ['via', q.x, q.y, q.z, q.yaw ?? go(i), q.pitch]; if (q.t == 'over') { const h = q.h ?? 2.7; return ['over', keys.get(q.o), q.x, q.y ?? +(top(q.o) + h / 2 - .1).toFixed(2), q.z, q.yaw ?? go(i), q.w ?? +(W + 1.1).toFixed(2), h]; }
+    const key = keys.get(q.o); if (q.o.kind == 'flag') { const a = near(i, -1), b = near(i, 1), turn = (q.x - a.x) * (b.z - q.z) - (q.z - a.z) * (b.x - q.x); return [key, 1, q.yaw ?? go(i), /^r/.test(q.side) ? 'R' : /^l/.test(q.side) ? 'L' : turn > 0 ? 'L' : 'R']; }
+    if (q.into) return [key, 'in']; return [key, q.back ? -1 : 1, q.o.kind == 'tower' ? 1 : /double|spire/.test(q.o.kind) || (q.o.kind == 'cube' && q.o.d) ? q.lv : 0];
+  });
+  let line; const L = group('line'); if (L && L.textContent.trim()) { line = L.textContent.trim().split(/\s+/).map(p => { const v = p.split(',').map(Number); if (v.length != 3 || !v.every(isFinite) || v.some(x => Math.abs(x) > 260)) bad('The racing line must be a list of x,y,height with a space between the points.'); return [v[0], v[2], -v[1]]; }); if (line.length < 8 || line.length > 4000) bad('The racing line needs from 8 to 4000 points.'); }
+  const name = clean(at(root, 'name', 'title') || 'My track', 24) || 'My track', slug = name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'track', d = { id: 'my-' + slug, name, note: clean(at(root, 'note'), 200), size, back: num(root, 'Track', 2, 20, 5, 'behind'), margin: line ? 15 : 11, own: true, s, q, ids: Object.fromEntries([...keys].map(([o, k]) => [k, o.id])) }; if (line) d.line = line;
+  let T; try { T = buildTrack(d); } catch { bad('The sim could not build this track. Check the course.'); } if (!isFinite(T.path.len) || T.path.len < 15) bad('The course is too short to fly.'); const xs = T.path.P.map(p => p[0]), zs = T.path.P.map(p => p[2]); if (Math.max(...xs) - Math.min(...xs) > 260 || Math.max(...zs) - Math.min(...zs) > 260) bad('The track is bigger than 260 metres.'); return d;
+}
+
+const MyTracks = {
+  load() { for (const x of Store.get('tracks', [])) try { this.put(trackFromXML(x)); } catch { /* left in the store: a later version may read it */ } },
+  /* a saved copy of a track with a recorded lap, gates untouched: the lap still fits, so ghost and opponents come back too */
+  lap(d) { if (d.pro) return d; const A = buildTrack(d).passes; for (const t of TRACK_DEFS) if (t.pro && !t.own) { const B = (this.known ??= {})[t.id] ??= buildTrack(t).passes; if (A.length == B.length && A.every((p, i) => p.p.every((v, k) => Math.abs(v - B[i].p[k]) < .03) && p.n.every((v, k) => Math.abs(v - B[i].n[k]) < .01) && Math.abs(p.w - B[i].w) < .03)) return Object.assign(d, { pro: t.pro, who: t.who, pace: t.pace, ai: t.ai, line: t.line, margin: t.margin }); } return d; },
+  put(d) { this.lap(d); const i = TRACK_DEFS.findIndex(t => t.id == d.id); if (i < 0) TRACK_DEFS.push(d); else TRACK_DEFS[i] = d; delete UI.maps[d.id]; return i >= 0; },
+  /* open a file: returns what to tell the pilot */
+  add(txt) {
+    const d = trackFromXML(txt), old = TRACK_DEFS.find(t => t.id == d.id), xs = Store.get('tracks', []).filter(x => { try { return trackFromXML(x).id != d.id; } catch { return true; } }); if (xs.length >= 40) throw new Error('You already have 40 tracks of your own. Remove one first.');
+    if (old && JSON.stringify([old.size, old.s, old.q]) != JSON.stringify([d.size, d.s, d.q])) Store.set('best.' + d.id, null); // another course: the old best time no longer counts
+    Store.set('tracks', [...xs, txt]); if (Store.get('tracks', []).length != xs.length + 1) throw new Error('The track could not be saved on this computer.'); this.put(d); return [d, !!old];
+  },
+  remove(id) { Store.set('tracks', Store.get('tracks', []).filter(x => { try { return trackFromXML(x).id != id; } catch { return true; } })); Store.set('best.' + id, null); const i = TRACK_DEFS.findIndex(t => t.id == id && t.own); if (i >= 0) TRACK_DEFS.splice(i, 1); },
+};
 </script>
 <script>
 /* ===== Menu ================================================================ */
@@ -1355,16 +1507,16 @@ const UI = {
     if (f.t == 'tog') return `<label class="f tog" for="${id}"><span>${f.label}${f.hint ? `<small>${f.hint}</small>` : ''}</span><input type="checkbox" id="${id}" ${d} ${v ? 'checked' : ''}></label>`;
     return `<div class="f${f.opts.map(o => o[1]).join('').length > 34 ? ' many' : ''}" role="radiogroup" aria-labelledby="${id}-l"><span id="${id}-l">${f.label}</span><div class="seg">${f.opts.map(([a, b], i) => `<label><input type="radio" id="${id}-${i}" name="${id}" ${d} value="${a}" ${String(a) == String(v) ? 'checked' : ''}><span>${b}</span></label>`).join('')}</div>${f.hint ? `<small>${f.hint}</small>` : ''}</div>`;
   },
-  map(id) { const T = this.maps[id] ??= buildTrack(TRACK_DEFS.find(t => t.id == id)), P = T.path.P; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of P) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[2]); d = Math.max(d, p[2]); } const m = 4; return `<svg preserveAspectRatio="xMinYMid" viewBox="${a - m} ${c - m} ${b - a + 2 * m} ${d - c + 2 * m}" aria-hidden="true"><path d="M${P.filter((_, i) => i % 4 == 0).map(p => p[0].toFixed(1) + ' ' + p[2].toFixed(1)).join('L')}Z" vector-effect="non-scaling-stroke"/>${T.boxes.filter(q => /top|start|flat/.test(q.kind)).map(q => `<line x1="${q.x - q.c * 1.8}" y1="${q.z - q.s * 1.8}" x2="${q.x + q.c * 1.8}" y2="${q.z + q.s * 1.8}" vector-effect="non-scaling-stroke"/>`).join('')}</svg>`; }, maps: {},
+  map(id) { const T = this.maps[id] ??= buildTrack(TRACK_DEFS.find(t => t.id == id)), P = T.path.P; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of P) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[2]); d = Math.max(d, p[2]); } const m = 4; return `<svg preserveAspectRatio="xMinYMid" viewBox="${a - m} ${c - m} ${b - a + 2 * m} ${d - c + 2 * m}" aria-hidden="true"><path d="M${P.filter((_, i) => i % 4 == 0).map(p => p[0].toFixed(1) + ' ' + p[2].toFixed(1)).join('L')}Z" vector-effect="non-scaling-stroke"/>${Object.values(T.structs).filter(q => q.kind != 'flag').flatMap(q => { const c = Math.cos(q.yaw * RAD), z = Math.sin(q.yaw * RAD), o = 1.5, l = (u, v, a, b) => `<line x1="${(q.x + c * u - z * v).toFixed(2)}" y1="${(q.z + z * u + c * v).toFixed(2)}" x2="${(q.x + c * a - z * b).toFixed(2)}" y2="${(q.z + z * a + c * b).toFixed(2)}" vector-effect="non-scaling-stroke"/>`; return /cube|dive/.test(q.kind) ? [l(-o, -o, o, -o), l(o, -o, o, o), l(o, o, -o, o), l(-o, o, -o, -o)] : [l(-1.8, 0, 1.8, 0)]; }).join('')}</svg>`; }, maps: {},
   tabs: {
     fly() {
       const R = UI.result, paused = mode == 'pause';
       return `${paused ? `<div class="go big"><button class="main" data-a="resume">Resume</button><button data-a="again">Restart</button><button data-a="quit">Quit</button></div>` : ''}
 ${R && !paused ? `<section class="res"><h2>${R.rows[0].me ? 'You won' : 'You finished ' + ['', '2nd', '3rd', '4th'][R.rows.findIndex(r => r.me)]}</h2><table><tr><th>Pilot<th>Time<th>Best lap</tr>${R.rows.map(r => `<tr class="${r.me ? 'me' : ''}"><td>${r.n}<td>${r.t ? fmt(r.t) : 'still flying'}<td>${fmt(r.b)}</tr>`).join('')}</table><p>Your laps: ${R.laps.map(fmt).join(', ')}</p></section>` : ''}
-${paused ? '' : `<div class="tracks" role="radiogroup" aria-label="Track">${TRACK_DEFS.map(t => { const b = Store.get('best.' + t.id, null); return `<label class="trk" title="${h(t.note)}"><input type="radio" name="trk" id="trk-${t.id}" value="${t.id}" ${t.id == cfg.track ? 'checked' : ''}><span>${UI.map(t.id)}<b>${t.name}</b><em>${b ? fmt(b.t) : ''}</em></span></label>`; }).join('')}</div>`}
+${paused ? '' : `<div class="tracks" role="radiogroup" aria-label="Track">${TRACK_DEFS.map(t => { const b = Store.get('best.' + t.id, null); return `<label class="trk" title="${h(t.note)}"><input type="radio" name="trk" id="trk-${t.id}" value="${t.id}" ${t.id == cfg.track ? 'checked' : ''}><span>${UI.map(t.id)}<b>${h(t.name)}</b><em>${b ? fmt(b.t) : ''}</em></span></label>`; }).join('')}</div>`}
 <div class="pair"><div class="f"><span id="cam-l">Camera angle</span><div class="step" role="group" aria-labelledby="cam-l"><button data-a="cam" data-d="-5" aria-label="Less">−</button><output id="cam-v">${quadCfg.cam}°</output><button data-a="cam" data-d="5" aria-label="More">+</button></div></div>
 ${paused ? '' : UI.field(UI.seg('cfg', 'foes', 'Opponents', [[0, '0'], [1, '1'], [2, '2'], [3, '3']]))}</div>
-${UI.more('fly', `${UI.field(UI.seg('cfg', 'pace', 'Opponent speed', [['club', 'Club'], ['fast', 'Fast'], ['pro', 'Pro']]))}${UI.field(UI.seg('cfg', 'laps', 'Laps', [[3, '3'], [5, '5'], [10, '10']]))}${UI.field(UI.tog('cfg', 'zones', 'Rings in the gates'))}${UI.field(UI.tog('cfg', 'line', 'Racing line'))}${UI.field(UI.tog('cfg', 'glow', 'Light up the next gate'))}${UI.field(UI.tog('cfg', 'ghost', 'Ghost of my best lap'))}${UI.field(UI.tog('cfg', 'pro', 'Ghost of the pro'))}${UI.field(UI.tog('cfg', 'solid', 'Bounce off gates'))}${UI.field(UI.tog('cfg', 'respawn', 'Put me back after a crash'))}
+${UI.more('fly', `${UI.field(UI.seg('cfg', 'pace', 'Opponent speed', [['club', 'Club'], ['fast', 'Fast'], ['pro', 'Pro']]))}${UI.field(UI.seg('cfg', 'laps', 'Laps', [[3, '3'], [5, '5'], [10, '10']]))}${UI.field(UI.tog('cfg', 'zones', 'Rings in the gates'))}${UI.field(UI.tog('cfg', 'line', 'Racing line'))}${UI.field(UI.tog('cfg', 'glow', 'Light up the next gate'))}${UI.field(UI.tog('cfg', 'ghost', 'Ghost of my best lap'))}${UI.field(UI.tog('cfg', 'pro', 'Ghost of the pro'))}${UI.field(UI.tog('cfg', 'solid', 'Bounce off gates'))}${UI.field(UI.tog('cfg', 'respawn', 'Put me back after a crash'))}${paused ? '' : `<div class="f bind"><span>Track file<small>XML. You can also drop one on this page.</small></span><div class="three"><input type="file" id="tfile" accept=".xml,text/xml,application/xml" hidden><button data-a="topen">Open</button><button data-a="tsave">Save</button>${TRACK_DEFS.find(t => t.id == cfg.track)?.own ? '<button data-a="tdel">Remove</button>' : ''}</div></div><div id="txml"></div>`}
 <p class="keys"><kbd>R</kbd> last gate <kbd>Backspace</kbd> restart <kbd>Esc</kbd> menu <kbd>F</kbd> full screen</p>${APP && !paused ? '<div class="go"><button data-a="exit">Exit</button></div>' : ''}`)}
 ${paused ? '' : `<div class="go stick"><button class="main" data-a="race">Race</button><button data-a="practice">Practice</button></div>`}`;
     },
@@ -1460,6 +1612,15 @@ function readDump(txt) {
   const lt = V.throttle_limit_type, lp = num('throttle_limit_percent'); if (lt && lt != 'OFF' && lp) { rates.cap = clamp(lp, 25, 100); n++; got.add('throttle limit'); } else if (lt == 'OFF') rates.cap = 100;
   return { n, text: (got.size ? 'Read your ' + [...got].join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' : '') + (other ? ' Your rates type is ' + type + ', which this sim does not have, so rates were left alone.' : '') };
 }
+/* open and save tracks as XML files */
+function openTrack(txt, file = '') { if (mode == 'fly') return; try { const [d, again] = MyTracks.add(txt); if (mode == 'pause') quit(); UI.result = null; loadTrack(d.id); saveAll(); UI.open.add('d-fly'); UI.show('fly'); $('trk-' + d.id)?.closest('label').scrollIntoView({ block: 'center' }); UI.note(d.name + (again ? ' is updated.' : ' is added to your tracks.')); } catch (x) { UI.note((file ? file + ': ' : '') + x.message, 15000); } }
+async function readTrack(f) { if (!f) return; if (f.size > 1e6) return UI.note('That file is too big for a track.'); openTrack(await f.text(), f.name); }
+function saveTrack() {
+  const d = TRACK_DEFS.find(t => t.id == cfg.track), x = trackToXML(d), a = document.createElement('a'), u = URL.createObjectURL(new Blob([x], { type: 'application/xml' })); a.href = u; a.download = d.name.replace(/[^\p{L}\p{N} ._-]+/gu, '').trim().replace(/\s+/g, '-') + '.xml'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  if (self !== top) { $('txml').innerHTML = '<p>If no file was saved, copy this text into a file that ends in .xml.</p><textarea rows="8" readonly spellcheck="false" aria-label="Track as XML"></textarea>'; const t = $('txml').lastChild; t.value = x; t.focus(); t.select(); } // a page inside another page may not be allowed to save files
+}
+addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); readTrack(e.dataTransfer?.files?.[0]); });
+$('body').addEventListener('change', e => { if (e.target.id == 'tfile') { readTrack(e.target.files[0]); e.target.value = ''; } });
 document.querySelector('nav').onclick = e => { const t = e.target.closest('button')?.dataset.t; if (t) UI.show(t); };
 $('radio').onclick = () => UI.show('radio');
 $('body').addEventListener('toggle', e => { const id = e.target.id; if (id) UI.open[e.target.open ? 'add' : 'delete'](id); }, true);
@@ -1476,6 +1637,7 @@ $('body').addEventListener('click', async e => {
   else if (a == 'cal') { UI.cal = new Calibration(c => UI.drawCal(c), () => { UI.cal = null; UI.show('radio'); UI.note('Calibration saved for this radio.'); }); UI.show('radio'); } else if (a == 'calstop') { UI.cal = null; UI.show('radio'); } else if (a == 'calsave') UI.cal.finish(); else if (a == 'forget') { Input.forget(); } else if (a == 'flip') { const m = structuredClone(Input.map), k = e.target.closest('button').dataset.k; m[k].s *= -1; UI.byHand(m); } else if (a == 'spring') { const m = structuredClone(Input.map); m.center = !m.center; m.dead = m.center ? 6 : 0; UI.byHand(m); }
   else if (a == 'bind') { const k = b.dataset.k; b.textContent = 'Flip it now'; Input.onbind = { k, done: r => { Input.save({ ...Input.map, [k]: r }); UI.show('radio'); } }; }
   else if (a == 'dump') { const r = readDump($('dump').value); if (!r.n) UI.note('No rates or PIDs found in that text. Copy the whole CLI dump.'); else { saveAll(); if (run) run.q.setup(model, pids); UI.show('rates'); UI.note(r.text); } }
+  else if (a == 'topen') $('tfile').click(); else if (a == 'tsave') saveTrack(); else if (a == 'tdel') { if (b.dataset.sure) { const d = TRACK_DEFS.find(t => t.id == cfg.track); MyTracks.remove(cfg.track); loadTrack(TRACK_DEFS[0].id); saveAll(); UI.show('fly'); UI.note(d.name + ' is removed.'); } else { b.dataset.sure = 1; b.textContent = 'Really remove?'; } }
   else if (a == 'relaunch') APP.relaunch(); else if (a == 'exit') APP.quit();
   else if (a == 'hid') { try { if (Input.hid) { Input.hidOff = true; await Input.hidClose(); } else { Input.hidOff = false; await Input.hidAuto(); if (!Input.hid) await Input.hidPick(); } } catch (x) { UI.note(x.message); } UI.show('radio'); } else if (a == 'rdef') { delete pids.t; Object.assign(pids, PID_DEFAULTS); saveAll(); UI.show('rates'); } else if (a == 'rstock') { Object.assign(pids, PID_STOCK, { t: { ...TUNE_DEFAULTS } }); saveAll(); UI.show('rates'); } else if (a == 'cam') { quadCfg.cam = clamp(+b.dataset.d > 0 ? Math.floor(quadCfg.cam / 5) * 5 + 5 : Math.ceil(quadCfg.cam / 5) * 5 - 5, 0, 75); model = quadModel(quadCfg); if (run) run.q.setup(model, pids); saveAll(); $('cam-v').textContent = quadCfg.cam + '°'; } else if (a == 'qdef') { Object.assign(quadCfg, SETUPS[quadCfg.build]?.quad || QUAD_DEFAULTS, { cam: quadCfg.cam }); model = quadModel(quadCfg); saveAll(); UI.show('quad'); }
 });
@@ -1486,7 +1648,7 @@ for (const [id, a, b] of [['tl', 2, 3], ['tr', 0, 1]]) { const el = $(id), k = e
 $('t-reset').onclick = () => act('reset'); $('t-menu').onclick = pause;
 
 (async () => {
-  UI.show('fly'); try { await Promise.race([Promise.all([document.fonts.load("800 100px 'Barlow Condensed'"), document.fonts.load("700 70px 'JetBrains Mono'")]), new Promise(r => setTimeout(r, 1800))]); } catch { }
+  MyTracks.load(); UI.show('fly'); try { await Promise.race([Promise.all([document.fonts.load("800 100px 'Barlow Condensed'"), document.fonts.load("700 70px 'JetBrains Mono'")]), new Promise(r => setTimeout(r, 1800))]); } catch { }
   try { gfx = new Gfx($('gl'), cfg.lowlat); loadTrack(cfg.track); } catch (e) { $('load').textContent = 'The 3D view could not start: ' + e.message + ' Check that hardware acceleration is on.'; return; }
   $('gl').addEventListener('webglcontextlost', e => { e.preventDefault(); gfx.lost = true; pause(); UI.note('The graphics card reset. Rebuilding the picture.'); });
   $('gl').addEventListener('webglcontextrestored', () => { try { gfx = new Gfx($('gl'), cfg.lowlat); gfx.setTrack(track); Perf.sync = null; Perf.scale = Math.max(.5, Perf.scale * .8); UI.note('Picture restored. Press Resume to fly on.'); } catch { UI.note('The picture could not be rebuilt. Restart the sim.'); } }); $('load').remove(); Input.hidAuto(); setInterval(() => { if (mode == 'fly') Input.poll(performance.now()); }, 4); tick();
