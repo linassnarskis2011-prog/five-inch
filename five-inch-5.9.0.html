@@ -40,6 +40,7 @@ nav{display:flex;padding:0 24px;gap:22px;border-bottom:1px solid var(--line)}nav
 .rg{grid-template-columns:104px 1fr 76px}.rg output{white-space:nowrap}.rg input{grid-area:1/2}.rg output{grid-area:1/3}input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--ink)}
 .tog{cursor:pointer}.tog input{appearance:none;width:44px;height:26px;border-radius:13px;background:#b9bdc4;margin:0;position:relative;cursor:pointer;transition:background .15s}.tog input::after{content:"";position:absolute;inset:3px auto 3px 3px;width:20px;border-radius:50%;background:#fff;transition:transform .15s}.tog input:checked{background:var(--ink)}.tog input:checked::after{transform:translateX(18px)}
 .seg,.step{display:flex;background:var(--soft);border-radius:8px;padding:3px}.seg label{position:relative}.seg span{display:grid;place-items:center;min-height:32px;min-width:42px;padding:0 11px;border-radius:6px;cursor:pointer;white-space:nowrap}.seg :checked+span{background:var(--ink);color:#fff;font-weight:600}
+.many{grid-template-columns:1fr;padding-bottom:8px}.many .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}.many label:last-child{grid-column:span 2}
 .step{align-items:center}.step button{width:42px;height:32px;border:0;border-radius:6px;background:none;font-size:20px;line-height:1}.step button:hover{background:#fff}.step output{min-width:44px;text-align:center;font-weight:600}
 .go{display:flex;gap:8px;padding:10px 0}.go button,.bind button,.hand button,.hand select{min-height:40px;padding:0 16px;border:0;border-radius:8px;background:var(--soft);font:inherit;font-weight:600;color:inherit}.go button{min-height:44px}.go .main{flex:1;background:var(--red);color:#fff;font:600 18px Barlow,sans-serif}.go button:hover,.bind button:hover{filter:brightness(.95)}.stick{position:sticky;bottom:-24px;background:#fff;padding:8px 0 18px}.stick button{flex:1;min-height:52px}
 kbd{display:inline-block;font:600 13px Barlow,sans-serif;border:1px solid #9a9fa8;border-radius:4px;padding:0 6px;margin:2px 3px 2px 0}kbd:not(:first-child){margin-left:8px}kbd+kbd{margin-left:0!important}
@@ -52,7 +53,7 @@ input[type=text]{min-height:40px;width:190px;border:1px solid var(--line);border
 @media(max-width:820px){:root{--w:100%}#stage{inset:0 0 66% 0}.fly #stage{inset:0}#menu{inset:34% 0 0 0}header{padding:12px 16px 4px}h1{font-size:26px}#radio{margin:0 16px}nav,#body{padding-inline:16px}.f{gap:0 10px}.seg span{padding:0 9px}}
 @media(max-height:560px) and (max-width:950px){:root{--w:56%}#stage{inset:0 0 0 var(--w)}.fly #stage{left:0}#menu{inset:0 auto 0 0}header{display:none}#radio{margin-top:14px;min-height:48px}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>5.7</small></h1><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>5.9</small></h1><claude-share></claude-share></header>
 <button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
@@ -76,6 +77,10 @@ BUILDS.drip = { ...BUILDS.hq, geo: [0.0673, 0.0672, 0.014], arm: 0.1336, I: [0.0
    GPS over 88 s of racing, inertia from how the quad turns when the motors push. sx, sz: in forward or sideways flight the lift moves towards the oncoming air, m per m/s, less so above sv.
    ke: a little less thrust at low motor speed, a little more at high. hold: with the battery not running down it stays at 65%, about the average of those flights, not fresh for ever */
 BUILDS.mrsim = { hold: 0.65, k1: 1.7153e-6, ke: 0.0775, k2: 1.0893e-4, q1: 1.2844e-8, q2: 1.0034e-7, Rm: 0.16953, Rd: 0.11794, J: 3.302e-6, q0: 0.01171, imax: 400, kvk: 1.2908, Rb: 0.00303, dn: 0.249, tl: 40.12, v0: 934528, a1: 0, ab: 0.0012, kh: 2.0536e-5, kf: 1.5372e-5, cx: 0.01303, cy: 0.01618, cz: 0.013695, sx: 1.04e-3, sz: 7.2e-4, sv: 60, gp: 100, glide: 0, geo: [0.0673, 0.0672, 0.014], arm: 0.12, I: [0.001106, 0.0007, 0.000793], set: {} };
+/* Black Box Quad: the author's real race quad, measured from its own blackbox and goggle recording of one flight (Betaflight 2025.12.5, December 2026, no GPS). Its speed comes from
+   tracking the ground through the video together with gyro and accelerometer; thrust, drag, motors, battery sag and inertia are fitted to 150 s of flying. 516 g: quad 271 g + battery 245 g.
+   st: above this thrust per motor, N, the lift's shift towards the oncoming air grows no more. nf: with the throttle shut, motor noise keeps the real motors a little busier than the tune alone would */
+BUILDS.bbq = { hold: 0.74, k1: 1.3009e-6, ke: 0.1234, k2: 6.6945e-5, q1: 1.9983e-8, q2: 3.8795e-7, Rm: 0.11285, Rd: 0.10864, J: 4.2537e-6, q0: 0.00026, imax: 400, kvk: 1.2428, Rb: 0.00405, dn: 0.404, tl: 0.497, v0: 367, a1: 0, kh: 3.612e-5, kf: 2.587e-5, cx: 0.00442, cy: 0.02567, cz: 0.00792, sx: 2.6e-3, sz: 1.717e-3, sv: 40, st: 4.5, nf: 0.012, gp: 100, glide: 0, geo: [0.0673, 0.0672, 0.014], arm: 0.1356, I: [0.001887, 0.001514, 0.00085], set: {} };
 const RATE_DEFAULTS = { type: 'bf', rq: 1, rs: 0.77, rx: 0, pq: 1, ps: 0.77, px: 0, yq: 1, ys: 0.7, yx: 0, rc: 70, rm: 670, re: 0, pc: 70, pm: 670, pe: 0, yc: 70, ym: 670, ye: 0, cap: 100 };
 const PID_STOCK = { rp: 45, ri: 80, rd: 36, rf: 120, pp: 47, pi: 84, pd: 41, pf: 125, yp: 45, yi: 80, yd: 0, yf: 120 };
 const PID_DEFAULTS = { rp: 75, ri: 70, rd: 62, rf: 135, pp: 79, pi: 74, pd: 71, pf: 140, yp: 80, yi: 80, yd: 0, yf: 180 }; // race tune: no bounce at the end of rolls and flips
@@ -94,6 +99,11 @@ const MRSIMQ = {
   pids: { rp: 38, ri: 81, rd: 35, rf: 126, pp: 41, pi: 89, pd: 40, pf: 137, yp: 45, yi: 80, yd: 0, yf: 88, t: { ...TUNE_DEFAULTS, dr: 21, dp: 23, mr: 35, mp: 40, dG: 37, dA: 2000, tpa: 70, tpaB: 0.25, ffS: 70, ffB: 18, ffM: 100, yhG: 0, relax: 45, wind: 85, limY: 1000, g1: 0, g2: 500, d1exp: 7 } },
 };
 
+const BLACKBOXQ = { // its tune is the one in the blackbox, the same as the Drippuh's
+  quad: { build: 'bbq', mass: 516, kv: 2110, cells: 6, mah: 1600, cam: 55, drain: false, wash: 10, drag: 100, grav: 100 },
+  pids: DRIPPUH.pids,
+};
+
 /* Thrust is what is left after inflow; drag has a part from the spinning props (strong sideways) and a part from the body. */
 function quadModel(q) {
   const m = q.mass / 1000, B = BUILDS[q.build] || BUILDS.champ, D = (q.drag ?? 100) / 100;
@@ -103,7 +113,7 @@ function quadModel(q) {
     Rm: B.Rm, Rd: B.Rd || 0.045,             // speed lost to load, as a resistance, ohm; and the real winding + ESC resistance, which sets how fast a motor reacts (about 14 ms)
     Rb: B.Rb * q.cells * Math.sqrt(1600 / q.mah), // pack resistance, ohm
     gr: GRAV * (q.grav ?? 100) / 100, gp: GRAV * Math.min(B.gp, q.grav ?? 100) / 100, glide: B.glide, // gravity with the throttle off, and under power: a harder drop must not make the turns heavier. glide: share of the body's lift taken away when the props idle
-    J: B.J || 6.4e-6, q0: B.q0 ?? 0.0012, imax: B.imax || 85, imin: -(B.imax || 80), dn: B.dn ?? DN, v0: B.v0 || 260, sx: B.sx || 0, sz: B.sz || 0, sv: B.sv || 60, // J: bell + prop inertia
+    J: B.J || 6.4e-6, q0: B.q0 ?? 0.0012, imax: B.imax || 85, imin: -(B.imax || 80), dn: B.dn ?? DN, v0: B.v0 || 260, sx: B.sx || 0, sz: B.sz || 0, sv: B.sv || 60, st: B.st || 1e9, nf: B.nf || 0, // J: bell + prop inertia
     hold: B.hold ?? 1, k1: B.k1, ke: B.ke || 0, k2: B.k2,              // static thrust, N per (rad/s)^2, and thrust lost to inflow
     q1: B.q1, q2: B.q2,              // prop torque, and torque relieved by inflow
     kh: (B.kh || 5.0e-5) * D, kf: (B.kf || 3.1e-5) * D,  // drag of the spinning props sideways and forwards. MCK's lap fits best at 90% of all this, the user's own video at 115%
@@ -192,7 +202,7 @@ class Quad {
     }
     B[3] += (thr - B[3]) * pt1(U.tbHz); let T = Math.max(0, Math.min(1, thr + U.tb * 0.1 * (thr - B[3]))); const tl = U.tl / 100; if (tl) T /= 1 + (tl - 0.5 * tl * tl) * (1 - T) * (1 - T);
     let lo = 0, hi = 0; for (let i = 0; i < 4; i++) { const v = out[0] * (MX[i] < 0 ? 1 : -1) + out[1] * (MZ[i] > 0 ? 1 : -1) + out[2] * SPIN[i]; out[3 + i] = v; if (v < lo) lo = v; if (v > hi) hi = v; }
-    const k = hi - lo > 1 ? 1 / (hi - lo) : 1; T = Math.max(-lo * k, Math.min(1 - hi * k, T)); this.sat = k < 1;
+    const k = hi - lo > 1 ? 1 / (hi - lo) : 1; T = Math.max(-lo * k + this.M.nf, Math.min(1 - hi * k, T)); this.sat = k < 1;
     for (let i = 0; i < 4; i++) { let m = Math.max(0, Math.min(1, T + out[3 + i] * k)); if (tl) m = Math.min(1, m * (1 + tl * (1 - m) * (1 - m))); duty[i] = U.idle + (U.out / 100 - U.idle) * m; }
   }
 
@@ -261,7 +271,7 @@ class Quad {
       const tm = M.Kt * I, dw = (tm - Q - M.q0 * (w > 5 ? 1 : 0)) / M.J;
       om[i] = Math.max(0, w + dw * dt);
       fx += hx; fy += T; fz += hz; dragX += hx; dragZ += hz;
-      const sh = M.sx ? 1 / (1 + Math.sqrt(vh2) / M.sv) : 0; // the front and the upwind side of the quad lift more
+      const sh = M.sx ? (T > M.st ? M.st / T : 1) / (1 + Math.sqrt(vh2) / M.sv) : 0; // the front and the upwind side of the quad lift more
       tx += MY * hz - (Z + M.sz * lz * sh) * T; tz += (X + M.sx * lx * sh) * T - MY * hx; ty += Z * hx - X * hz - SPIN[i] * tm;
       H += SPIN[i] * om[i] * M.J;
     }
@@ -363,7 +373,7 @@ function quadStats(M) {
   let top = 0; for (let u = 5; u < 110; u += 0.5) { let vb = v0, t; for (let i = 0; i < 12; i++) { t = steadyMotor(M, 1, vb, u); vb += (v0 - 4 * t.I * M.Rb - vb) * 0.5; } if (4 * t.T > 0.5 * RHO * M.cy * u * u + 1) top = u; }
   return { gPerMotor: s.T / GRAV * 1000, twr, amps, rpm: s.w * 30 / Math.PI, hover: dutyForThrust(M, M.m * M.gp / 4, 0, v0), top: top * 3.6 };
 }
-if (typeof module !== 'undefined') module.exports = { PID_STOCK, TUNE_DEFAULTS, DRIPPUH, MRSIMQ, Quad, quadModel, quadStats, BUILDS, QUAD_DEFAULTS, PID_DEFAULTS, RATE_DEFAULTS, actualRate, betaflightRate, rateOf, dutyForThrust, cellOCV, RAD, GRAV, RHO };
+if (typeof module !== 'undefined') module.exports = { PID_STOCK, TUNE_DEFAULTS, DRIPPUH, MRSIMQ, BLACKBOXQ, Quad, quadModel, quadStats, BUILDS, QUAD_DEFAULTS, PID_DEFAULTS, RATE_DEFAULTS, actualRate, betaflightRate, rateOf, dutyForThrust, cellOCV, RAD, GRAV, RHO };
 </script>
 <script>
 /* One real lap by a professional FPV racer, recorded by motion capture.
@@ -937,7 +947,7 @@ class Gfx {
     this.scene = gl.createTexture(); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.scene); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); this.fB = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fB); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.scene, 0);
   }
 
-  lens(fov, amount) { // fov: degrees across the picture's long side. amount 1 = the RC18D lens: 132 x 101 x 162 degrees
+  lens(fov, amount) { // fov: degrees across the picture's long side. 128 and .9 fit the author's HDZero camera, measured: 128 x 98 x 163 degrees
     const k = 1 - .66 * amount, m = k / Math.tan(k * fov / 2 * RAD), a = this.pw / this.ph; return a >= 1 ? [m, m * a, k, 0] : [m / a, m, k, 0];
   }
   /* graphics-card time per frame, measured by the card itself where the browser offers it */
@@ -1107,7 +1117,7 @@ const Sound = {
 </script>
 <script>
 /* ===== Race session, OSD, settings and the frame loop ===================== */
-const CFG_DEFAULTS = { track: 'champs', foes: 2, pace: 'club', laps: 3, ghost: true, pro: true, line: true, glow: true, zones: true, solid: true, mode: 'auto', respawn: true, fov: 132, lens: 100, wide: false, props: 'blue', name: '', cross: true, extra: false, feed: 0, grass: 2, size: 0, res: 100, fps: 0, auto: true, predict: 1, lowlat: self === top, stats: false, vol: 50, full: true };
+const CFG_DEFAULTS = { track: 'champs', foes: 2, pace: 'club', laps: 3, ghost: true, pro: true, line: true, glow: true, zones: true, solid: true, mode: 'auto', respawn: true, fov: 128, lens: 90, wide: false, props: 'blue', name: '', cross: true, extra: false, feed: 0, grass: 2, size: 0, res: 100, fps: 0, auto: true, predict: 1, lowlat: self === top, stats: false, vol: 50, full: true };
 const PICS = [2160, 1440, 1080, 900, 720, 540]; // picture heights to choose from; 0 = as many lines as the screen has
 function screenPx() { const d = devicePixelRatio || 1; return cfg.full ? [Math.round(screen.width * d), Math.round(screen.height * d)] : [Math.round(innerWidth * d), Math.round(innerHeight * d)]; } // what the picture gets when flying
 const cfg = { ...CFG_DEFAULTS, ...Store.get('cfg', {}) }, quadCfg = { ...QUAD_DEFAULTS, ...Store.get('quad', {}) }, rates = { ...RATE_DEFAULTS, ...Store.get('rates', {}) }, pids = { ...PID_DEFAULTS, ...Store.get('pids', {}) };
@@ -1122,6 +1132,7 @@ if (Store.get('ver', 0) < 6) { for (const t of ['champs', 'pro', 'quali', 'sprin
 if (Store.get('ver', 0) < 7) { if (quadCfg.grav < 120) { quadCfg.grav = 120; Store.set('quad', quadCfg); } Store.set('ver', 7); } // quads saved with a floaty drop get the new one once; a later change on the slider is kept
 if (Store.get('ver', 0) < 8) { if (quadCfg.build == 'hq' && pids.t && (pids.rp == DRIPPUH.pids.rp || (quadCfg.mass == 520 && quadCfg.kv == 2160 && quadCfg.mah == 1600))) { quadCfg.build = 'drip'; Store.set('quad', quadCfg); } Store.set('ver', 8); } // the Drippuh used to be loaded over the milder quad; now it is a quad of its own
 if (Store.get('ver', 0) < 9) { if (cfg.res != 100) { const want = cfg.res / 100 * screenPx()[1]; cfg.size = PICS.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a); cfg.res = 100; Store.set('cfg', cfg); } Store.set('ver', 9); } // the old percentage becomes the nearest real picture size
+if (Store.get('ver', 0) < 10) { if (cfg.fov == 132 && cfg.lens == 100) { cfg.fov = 128; cfg.lens = 90; Store.set('cfg', cfg); } Store.set('ver', 10); } // the lens as measured from the author's own goggle video against the gyro in his blackbox; a lens the pilot set himself is kept
 if (!BUILDS[quadCfg.build]) { quadCfg.build = 'hq'; if (quadCfg.cam == 55 && pids.t && pids.rp == DRIPPUH.pids.rp) quadCfg.cam = 60; Store.set('quad', quadCfg); } // the VelociDrone-style quad of 2.8 and 2.9 is gone: back to the Drippuh
 const PROPS = { blue: [.02, .16, .42], pink: [.72, .05, .38], grey: [.16, .17, .19] };
 const saveAll = () => { Store.set('cfg', cfg); Store.set('quad', quadCfg); Store.set('rates', rates); Store.set('pids', pids); };
@@ -1212,7 +1223,7 @@ class Run {
   pos() { const me = this.fin ? 1e6 - this.fin : this.progress(this.cnt, this.next, this.q); return 1 + this.foes.filter(f => (f.fin ? 1e6 - f.fin : this.progress(f.cnt, f.next, f.q)) > me).length; }
 }
 const levelOn = () => cfg.mode == 'level' || (cfg.mode == 'auto' && (Input.src != 'radio' || !!Input.map?.center));
-const camAngle = () => levelOn() ? Math.min(20, quadCfg.cam) : quadCfg.cam;
+const camAngle = () => cfg.mode == 'auto' && levelOn() ? Math.min(20, quadCfg.cam) : quadCfg.cam; // always the angle that is set; only keyboards and gamepads on automatic get a lower one, or they would see nothing but sky
 
 function drawOsd(r, fps) {
   const O = Osd, q = r.q, C = O.cols, R = Math.floor(O.rows), cell = q.vbat / q.M.cells, blink = (r.t * 3 | 0) % 2; O.clear(); const lowv = cell < 3.5 && q.M.drain, wide = C >= 44;
@@ -1328,7 +1339,7 @@ const UI = {
     if (f.t == 'range') return `<div class="f rg"><label for="${id}">${f.label}</label><output id="${id}-v">${v}${f.unit}</output><input type="range" id="${id}" ${d} data-u="${f.unit}" min="${f.lo}" max="${f.hi}" step="${f.st}" value="${v}"></div>`;
     if (f.t == 'text') return `<div class="f"><label for="${id}">${f.label}</label><input type="text" id="${id}" ${d} maxlength="18" value="${h(v)}" autocomplete="off" spellcheck="false"></div>`;
     if (f.t == 'tog') return `<label class="f tog" for="${id}"><span>${f.label}${f.hint ? `<small>${f.hint}</small>` : ''}</span><input type="checkbox" id="${id}" ${d} ${v ? 'checked' : ''}></label>`;
-    return `<div class="f" role="radiogroup" aria-labelledby="${id}-l"><span id="${id}-l">${f.label}</span><div class="seg">${f.opts.map(([a, b], i) => `<label><input type="radio" id="${id}-${i}" name="${id}" ${d} value="${a}" ${String(a) == String(v) ? 'checked' : ''}><span>${b}</span></label>`).join('')}</div>${f.hint ? `<small>${f.hint}</small>` : ''}</div>`;
+    return `<div class="f${f.opts.map(o => o[1]).join('').length > 34 ? ' many' : ''}" role="radiogroup" aria-labelledby="${id}-l"><span id="${id}-l">${f.label}</span><div class="seg">${f.opts.map(([a, b], i) => `<label><input type="radio" id="${id}-${i}" name="${id}" ${d} value="${a}" ${String(a) == String(v) ? 'checked' : ''}><span>${b}</span></label>`).join('')}</div>${f.hint ? `<small>${f.hint}</small>` : ''}</div>`;
   },
   map(id) { const T = this.maps[id] ??= buildTrack(TRACK_DEFS.find(t => t.id == id)), P = T.path.P; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of P) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[2]); d = Math.max(d, p[2]); } const m = 4; return `<svg viewBox="${a - m} ${c - m} ${b - a + 2 * m} ${d - c + 2 * m}" aria-hidden="true"><path d="M${P.filter((_, i) => i % 4 == 0).map(p => p[0].toFixed(1) + ' ' + p[2].toFixed(1)).join('L')}Z" vector-effect="non-scaling-stroke"/>${T.boxes.filter(q => /top|start|flat/.test(q.kind)).map(q => `<line x1="${q.x - q.c * 1.8}" y1="${q.z - q.s * 1.8}" x2="${q.x + q.c * 1.8}" y2="${q.z + q.s * 1.8}" vector-effect="non-scaling-stroke"/>`).join('')}</svg>`; }, maps: {},
   tabs: {
@@ -1362,7 +1373,7 @@ ${UI.more('pid', `<table class="grid"><tr><td>${['P', 'I', 'D', ...(T ? ['D max'
 ${UI.field(UI.range('rates', 'cap', 'Throttle limit', 25, 100, 1, '%'))}`;
     },
     quad() {
-      return `${UI.field(UI.seg('quad', 'build', 'Quad', [['champ', 'Stock'], ['hq', 'Milder'], ['drip', 'Drippuh'], ['mrsim', 'MRSIM Q']]))}${UI.field(UI.range('quad', 'cam', 'Camera angle', 0, 75, 1, '°'))}${UI.field(UI.range('quad', 'mass', 'Weight', 380, 800, 1, ' g'))}${UI.field(UI.range('quad', 'grav', 'Gravity', 100, 150, 5, '%'))}${UI.field(UI.range('quad', 'drag', 'Drag', 50, 200, 5, '%'))}<dl id="perf"></dl>
+      return `${UI.field(UI.seg('quad', 'build', 'Quad', [['champ', 'Stock'], ['hq', 'Milder'], ['drip', 'Drippuh'], ['mrsim', 'MRSIM Q'], ['bbq', 'Black Box Quad']]))}${UI.field(UI.range('quad', 'cam', 'Camera angle', 0, 75, 1, '°'))}${UI.field(UI.range('quad', 'mass', 'Weight', 380, 800, 1, ' g'))}${UI.field(UI.range('quad', 'grav', 'Gravity', 100, 150, 5, '%'))}${UI.field(UI.range('quad', 'drag', 'Drag', 50, 200, 5, '%'))}<dl id="perf"></dl>
 ${UI.more('quad', `${UI.field(UI.range('quad', 'kv', 'Motor KV', 1500, 2800, 10, ''))}${UI.field(UI.seg('quad', 'cells', 'Battery', [[4, '4S'], [5, '5S'], [6, '6S']]))}${UI.field(UI.range('quad', 'mah', 'Capacity', 850, 2000, 50, ' mAh'))}${UI.field(UI.tog('quad', 'drain', 'Battery runs down'))}${UI.field(UI.range('quad', 'wash', 'Prop wash', 0, 60, 5, '%'))}${UI.field(UI.range('quad', 'wind', 'Wind', 0, 10, .5, ' m/s'))}${UI.field(UI.tog('quad', 'tough', 'Unbreakable frame'))}<div class="go"><button data-a="qdef">Reset the quad</button></div>`)}`;
     },
     res() {
@@ -1401,12 +1412,12 @@ ${UI.more('video', `${UI.field(UI.range('cfg', 'fov', 'Field of view', 90, 150, 
     if ($('rstat') && now - (this.rs || 0) > 500) { this.rs = now; $('rstat').textContent = Input.rate > 1 ? `${Math.round(Input.rate)} stick updates a second` : 'Connected. Move the sticks to measure the update rate.'; }
   },
 };
-/* The Drippuh and MRSIM Q are whole setups: quad, camera and PIDs. Each is kept apart, also from the pilot's own setup, so switching back brings everything back. The rates belong to the pilot, not to a quad: one set for all of them. */
-const SETUPS = { drip: DRIPPUH, mrsim: MRSIMQ }, SETUP_NAMES = { drip: 'Drippuh', mrsim: 'MRSIM Q' };
+/* The Drippuh, MRSIM Q and Black Box Quad are whole setups: quad, camera and PIDs. Each is kept apart, also from the pilot's own setup, so switching back brings everything back. The rates belong to the pilot, not to a quad: one set for all of them. */
+const SETUPS = { drip: DRIPPUH, mrsim: MRSIMQ, bbq: BLACKBOXQ }, SETUP_NAMES = { drip: 'Drippuh', mrsim: 'MRSIM Q', bbq: 'Black Box Quad' };
 function pickQuad(v) {
   const slot = b => SETUPS[b] ? b : 'own', was = slot(quadCfg.build), to = slot(v), put = (a, b) => { for (const k in a) delete a[k]; Object.assign(a, structuredClone(b)); };
   if (was != to) {
-    Store.set('setup.' + was, { quad: quadCfg, pids }); const s = Store.get('setup.' + to, null) || (to == 'own' ? { quad: { ...QUAD_DEFAULTS, cam: quadCfg.cam }, pids: PID_DEFAULTS } : to == 'mrsim' ? { ...MRSIMQ, quad: { ...MRSIMQ.quad, cam: quadCfg.cam } } : SETUPS[to]);
+    Store.set('setup.' + was, { quad: quadCfg, pids }); const s = Store.get('setup.' + to, null) || (to == 'own' ? { quad: { ...QUAD_DEFAULTS, cam: quadCfg.cam }, pids: PID_DEFAULTS } : to == 'drip' ? DRIPPUH : { ...SETUPS[to], quad: { ...SETUPS[to].quad, cam: quadCfg.cam } });
     put(quadCfg, { ...QUAD_DEFAULTS, ...s.quad }); put(pids, { ...PID_DEFAULTS, ...s.pids });
     UI.note(to == 'own' ? 'Back to your own camera angle and PIDs. Your rates stay the same.' : SETUP_NAMES[to] + ', with its own camera angle and PIDs. Your rates stay the same.');
   }
@@ -1441,7 +1452,7 @@ $('body').addEventListener('toggle', e => { const id = e.target.id; if (id) UI.o
 $('body').addEventListener('input', e => {
   const el = e.target, { o, k } = el.dataset; if (el.dataset.ch) { const m = structuredClone(Input.map), c = m[el.dataset.ch]; Object.assign(c, { a: +el.value, lo: -1, mid: 0, hi: 1 }); UI.byHand(m); return; } if (el.name == 'cap') { APP.setUncapped(el.value == '1'); $('capgo').hidden = (el.value == '1') == APP.uncapped; return; } if (el.name == 'trk') { if (mode == 'pause') mode = 'menu'; UI.result = null; loadTrack(el.value); saveAll(); const y = $('body').scrollTop; UI.show('fly'); $('body').scrollTop = y; $('trk-' + cfg.track).focus(); return; } if (!o) return;
   let v = el.type == 'checkbox' ? el.checked : el.value; if (el.type == 'range' || el.type == 'number') { v = parseFloat(v); if (!isFinite(v)) return; if (el.type == 'number') v = clamp(v, 0, o == 'pids' || o == 'tune' ? 250 : k[1] == 'q' ? 2.55 : 'sx'.includes(k[1]) ? 1 : k[1] == 'e' ? 100 : k[1] == 'c' ? 1000 : 2000); } else if (el.type == 'text') { v = v.toUpperCase().replace(/[^ -~]/g, ''); } else if (el.type == 'radio' && /^(true|false)$/.test(v)) v = v == 'true'; else if (el.type == 'radio' && isFinite(+v)) v = +v; 
-  if (o == 'quad' && k == 'build') { pickQuad(v); setTimeout(() => { const y = $('body').scrollTop; UI.show('quad'); $('body').scrollTop = y; $('f-quad-build-' + ['champ', 'hq', 'drip', 'mrsim'].indexOf(v)).focus(); }); return; }
+  if (o == 'quad' && k == 'build') { pickQuad(v); setTimeout(() => { const y = $('body').scrollTop; UI.show('quad'); $('body').scrollTop = y; $('f-quad-build-' + ['champ', 'hq', 'drip', 'mrsim', 'bbq'].indexOf(v)).focus(); }); return; }
   UI.bags[o][k] = v; const out = $(el.id + '-v'); if (out) out.textContent = v + el.dataset.u;
   if (o == 'quad') { model = quadModel(quadCfg); if (run) run.q.setup(model, pids); UI.perf(); if ($('perf') && k == 'kv') Input.hover = stats.hover * 1.04; } if (k == 'type') { saveAll(); UI.show('rates'); return; } if (o == 'rates' && UI.tab == 'rates') UI.curve(); if (k == 'vol') Sound.volume(v / 100); if (k == 'auto' || k == 'size') Perf.scale = 1; if ((k == 'wide' || k == 'full') && UI.tab == 'res') for (const e of document.querySelectorAll('.sz em')) e.textContent = UI.size(+e.id.slice(3)).join(' × '); if (k == 'lowlat') UI.note('Reload the page to apply this.'); saveAll();
 });

@@ -53,7 +53,7 @@ input[type=text]{min-height:40px;width:190px;border:1px solid var(--line);border
 @media(max-width:820px){:root{--w:100%}#stage{inset:0 0 66% 0}.fly #stage{inset:0}#menu{inset:34% 0 0 0}header{padding:12px 16px 4px}h1{font-size:26px}#radio{margin:0 16px}nav,#body{padding-inline:16px}.f{gap:0 10px}.seg span{padding:0 9px}}
 @media(max-height:560px) and (max-width:950px){:root{--w:56%}#stage{inset:0 0 0 var(--w)}.fly #stage{left:0}#menu{inset:0 auto 0 0}header{display:none}#radio{margin-top:14px;min-height:48px}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>5.8</small></h1><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>5.9</small></h1><claude-share></claude-share></header>
 <button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
@@ -947,7 +947,7 @@ class Gfx {
     this.scene = gl.createTexture(); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.scene); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); this.fB = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fB); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.scene, 0);
   }
 
-  lens(fov, amount) { // fov: degrees across the picture's long side. amount 1 = the RC18D lens: 132 x 101 x 162 degrees
+  lens(fov, amount) { // fov: degrees across the picture's long side. 128 and .9 fit the author's HDZero camera, measured: 128 x 98 x 163 degrees
     const k = 1 - .66 * amount, m = k / Math.tan(k * fov / 2 * RAD), a = this.pw / this.ph; return a >= 1 ? [m, m * a, k, 0] : [m / a, m, k, 0];
   }
   /* graphics-card time per frame, measured by the card itself where the browser offers it */
@@ -1117,7 +1117,7 @@ const Sound = {
 </script>
 <script>
 /* ===== Race session, OSD, settings and the frame loop ===================== */
-const CFG_DEFAULTS = { track: 'champs', foes: 2, pace: 'club', laps: 3, ghost: true, pro: true, line: true, glow: true, zones: true, solid: true, mode: 'auto', respawn: true, fov: 132, lens: 100, wide: false, props: 'blue', name: '', cross: true, extra: false, feed: 0, grass: 2, size: 0, res: 100, fps: 0, auto: true, predict: 1, lowlat: self === top, stats: false, vol: 50, full: true };
+const CFG_DEFAULTS = { track: 'champs', foes: 2, pace: 'club', laps: 3, ghost: true, pro: true, line: true, glow: true, zones: true, solid: true, mode: 'auto', respawn: true, fov: 128, lens: 90, wide: false, props: 'blue', name: '', cross: true, extra: false, feed: 0, grass: 2, size: 0, res: 100, fps: 0, auto: true, predict: 1, lowlat: self === top, stats: false, vol: 50, full: true };
 const PICS = [2160, 1440, 1080, 900, 720, 540]; // picture heights to choose from; 0 = as many lines as the screen has
 function screenPx() { const d = devicePixelRatio || 1; return cfg.full ? [Math.round(screen.width * d), Math.round(screen.height * d)] : [Math.round(innerWidth * d), Math.round(innerHeight * d)]; } // what the picture gets when flying
 const cfg = { ...CFG_DEFAULTS, ...Store.get('cfg', {}) }, quadCfg = { ...QUAD_DEFAULTS, ...Store.get('quad', {}) }, rates = { ...RATE_DEFAULTS, ...Store.get('rates', {}) }, pids = { ...PID_DEFAULTS, ...Store.get('pids', {}) };
@@ -1132,6 +1132,7 @@ if (Store.get('ver', 0) < 6) { for (const t of ['champs', 'pro', 'quali', 'sprin
 if (Store.get('ver', 0) < 7) { if (quadCfg.grav < 120) { quadCfg.grav = 120; Store.set('quad', quadCfg); } Store.set('ver', 7); } // quads saved with a floaty drop get the new one once; a later change on the slider is kept
 if (Store.get('ver', 0) < 8) { if (quadCfg.build == 'hq' && pids.t && (pids.rp == DRIPPUH.pids.rp || (quadCfg.mass == 520 && quadCfg.kv == 2160 && quadCfg.mah == 1600))) { quadCfg.build = 'drip'; Store.set('quad', quadCfg); } Store.set('ver', 8); } // the Drippuh used to be loaded over the milder quad; now it is a quad of its own
 if (Store.get('ver', 0) < 9) { if (cfg.res != 100) { const want = cfg.res / 100 * screenPx()[1]; cfg.size = PICS.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a); cfg.res = 100; Store.set('cfg', cfg); } Store.set('ver', 9); } // the old percentage becomes the nearest real picture size
+if (Store.get('ver', 0) < 10) { if (cfg.fov == 132 && cfg.lens == 100) { cfg.fov = 128; cfg.lens = 90; Store.set('cfg', cfg); } Store.set('ver', 10); } // the lens as measured from the author's own goggle video against the gyro in his blackbox; a lens the pilot set himself is kept
 if (!BUILDS[quadCfg.build]) { quadCfg.build = 'hq'; if (quadCfg.cam == 55 && pids.t && pids.rp == DRIPPUH.pids.rp) quadCfg.cam = 60; Store.set('quad', quadCfg); } // the VelociDrone-style quad of 2.8 and 2.9 is gone: back to the Drippuh
 const PROPS = { blue: [.02, .16, .42], pink: [.72, .05, .38], grey: [.16, .17, .19] };
 const saveAll = () => { Store.set('cfg', cfg); Store.set('quad', quadCfg); Store.set('rates', rates); Store.set('pids', pids); };
@@ -1222,7 +1223,7 @@ class Run {
   pos() { const me = this.fin ? 1e6 - this.fin : this.progress(this.cnt, this.next, this.q); return 1 + this.foes.filter(f => (f.fin ? 1e6 - f.fin : this.progress(f.cnt, f.next, f.q)) > me).length; }
 }
 const levelOn = () => cfg.mode == 'level' || (cfg.mode == 'auto' && (Input.src != 'radio' || !!Input.map?.center));
-const camAngle = () => levelOn() ? Math.min(20, quadCfg.cam) : quadCfg.cam;
+const camAngle = () => cfg.mode == 'auto' && levelOn() ? Math.min(20, quadCfg.cam) : quadCfg.cam; // always the angle that is set; only keyboards and gamepads on automatic get a lower one, or they would see nothing but sky
 
 function drawOsd(r, fps) {
   const O = Osd, q = r.q, C = O.cols, R = Math.floor(O.rows), cell = q.vbat / q.M.cells, blink = (r.t * 3 | 0) % 2; O.clear(); const lowv = cell < 3.5 && q.M.drain, wide = C >= 44;
