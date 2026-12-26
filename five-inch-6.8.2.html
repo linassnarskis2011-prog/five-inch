@@ -35,8 +35,8 @@ header{display:flex;align-items:center;gap:1rem;padding:1.35rem var(--pad) .35re
 nav{display:flex;margin:0 var(--pad);gap:2rem;border-bottom:1px solid var(--line)}nav button{min-height:3.1rem;border:0;background:none;font-size:1.15rem;font-weight:500;color:var(--dim);padding:0;border-bottom:3px solid transparent;margin-bottom:-1px}nav button:hover{color:var(--ink)}nav button[aria-current=true]{color:var(--ink);font-weight:600;border-color:var(--ink)}
 #body{overflow-y:auto;padding:1.25rem var(--pad) 1.5rem;overscroll-behavior:contain}#body h2{font:600 1.35rem/1.2 Barlow,sans-serif;margin:.75rem 0 .5rem}#body p{margin:.4rem 0 .75rem;color:var(--dim);max-width:40rem}#body p.warn{color:var(--red);font-weight:600}ol{padding-left:1.25rem;margin:0 0 .75rem}li{margin:.25rem 0}
 /* the tracks: their own flight line, gates in red */
-.trk input,.seg input{position:absolute;opacity:0;pointer-events:none}.trk span{display:grid;padding:.85rem 1rem .7rem;border-radius:.6rem;cursor:pointer}.trk span:hover{background:var(--soft)}.trk em{font-style:normal;color:var(--dim);font-variant-numeric:tabular-nums}
-.tracks{display:grid;grid-template-columns:repeat(4,1fr);gap:.35rem;margin:0 -1rem .75rem}.trk svg{width:100%;height:7rem;margin-bottom:.6rem}.trk path{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}.trk line{stroke:var(--red);stroke-width:2.75}.trk b{font-weight:500;white-space:nowrap}.trk em{font-size:.9rem;min-height:1.3rem}
+.trk input,.seg input{position:absolute;opacity:0;pointer-events:none}.trk span{display:grid;padding:.7rem 1rem .6rem;border-radius:.6rem;cursor:pointer}.trk span:hover{background:var(--soft)}.trk em{font-style:normal;color:var(--dim);font-variant-numeric:tabular-nums}
+.tracks{display:grid;grid-template-columns:repeat(4,1fr);gap:.35rem;margin:0 -1rem .5rem}.trk svg{width:100%;height:6rem;margin-bottom:.45rem}.trk path{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}.trk line{stroke:var(--red);stroke-width:2.75}.trk b{font-weight:500;white-space:nowrap}.trk em{font-size:.9rem;min-height:1.3rem}
 .sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:.35rem;margin:0 -1rem .75rem}.sizes b{font-size:1.15rem}
 .trk :checked+span{background:var(--ink);color:#fff}.trk :checked+span b{font-weight:600}.trk :checked+span em{color:#c9cdd3}.trk :checked+span line{stroke:#ff5a45}:focus-visible+span{outline:3px solid #1c4fd6;outline-offset:2px}
 /* one setting per line */
@@ -47,7 +47,7 @@ nav{display:flex;margin:0 var(--pad);gap:2rem;border-bottom:1px solid var(--line
 .many{grid-template-columns:1fr;gap:.35rem;padding-bottom:1rem}.many .seg{display:grid;grid-template-columns:repeat(5,1fr)}.many .seg span{min-height:3rem}
 .step button{width:3rem;height:2.4rem;border:0;border-radius:.45rem;background:none;font-size:1.35rem;line-height:1}.step button:hover{background:#fff}.step output{min-width:3.25rem;text-align:center}.step{align-items:center}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:0 3rem}
-.go{display:flex;gap:.6rem;padding:.75rem 0}.three{display:flex;gap:.5rem;flex-wrap:wrap}.go button,.bind button,.hand button,.hand select{min-height:2.75rem;padding:0 1.25rem;border:0;border-radius:.6rem;background:var(--soft);font-weight:600}.go .main{flex:1;background:var(--red);color:#fff}.go button:hover,.bind button:hover{filter:brightness(.95)}.stick{position:sticky;bottom:-1.5rem;background:#fff;padding:.75rem 0 1.5rem;margin-bottom:-1.5rem}.stick button,.big button{flex:1;min-height:4rem;font-size:1.3rem}.stick .main,.big .main{flex:2}
+.go{display:flex;gap:.6rem;padding:.75rem 0}.three{display:flex;gap:.5rem;flex-wrap:wrap}.drop{display:block;width:100%;min-height:2.9rem;padding:.4rem 1rem;margin-bottom:.4rem;border:2px dashed #c3c7ce;border-radius:.6rem;background:none;text-align:center}.drop span{color:var(--dim);margin-left:.4rem}.drop:hover{background:var(--soft)}.dragging .drop{border-color:var(--red);background:#fdeeec}.how{background:var(--soft);border-radius:.6rem;padding:.6rem 1.25rem .5rem;margin:.25rem 0 1rem}.how a{color:#1c4fd6;font-weight:600}.go button,.bind button,.hand button,.hand select{min-height:2.75rem;padding:0 1.25rem;border:0;border-radius:.6rem;background:var(--soft);font-weight:600}.go .main{flex:1;background:var(--red);color:#fff}.go button:hover,.bind button:hover{filter:brightness(.95)}.stick{position:sticky;bottom:-1.5rem;background:#fff;padding:.75rem 0 1.5rem;margin-bottom:-1.5rem}.stick button,.big button{flex:1;min-height:4rem;font-size:1.3rem}.stick .main,.big .main{flex:2}
 kbd{display:inline-block;font:600 .85rem Barlow,sans-serif;border:1px solid #9a9fa8;border-radius:4px;padding:0 .4rem;margin:2px 3px 2px 0}kbd:not(:first-child){margin-left:.5rem}kbd+kbd{margin-left:0!important}
 .hand{grid-template-columns:1fr auto auto}.hand select{padding:0 .5rem}.hand>button{grid-column:3}.hand button[aria-pressed=true]{background:var(--ink);color:#fff}#bars{display:grid;gap:.5rem;margin:.75rem 0 .5rem}#bars div{display:grid;grid-template-columns:7rem 1fr;align-items:center}#cal #bars div{grid-template-columns:2rem 1fr}#bars i{height:1.1rem;border-radius:4px;background:linear-gradient(var(--red),var(--red)) 0/calc(var(--x)*100%) 100% no-repeat var(--soft)}
 table{border-collapse:collapse;width:100%}th{font-weight:500;text-align:left}tr:first-child th{font-size:.9rem;color:var(--dim)}td,th{padding:.3rem .5rem .3rem 0;font-variant-numeric:tabular-nums}td:last-child,th:last-child{padding-right:0}.grid input{width:100%;min-height:2.75rem;border:1px solid #cfd2d7;border-radius:.6rem;padding:0 .7rem;background:#fff}.res{padding-bottom:.5rem}.res .me td{font-weight:600}
@@ -62,7 +62,7 @@ dl{display:flex;gap:3.5rem;margin:.75rem 0 1rem}dt{font-size:.9rem;color:var(--d
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 1rem;padding-top:.9rem}h1{font-size:2rem}#radio{order:3;width:100%}nav{gap:0;justify-content:space-between}nav button{font-size:1rem}}
 @media(max-height:560px) and (min-width:561px){header{padding:.5rem var(--pad) 0}h1{font-size:1.6rem}nav button{min-height:2.75rem;font-size:1rem}#body{padding-top:.6rem}.tracks{grid-template-columns:repeat(4,1fr)}.trk svg{height:3.75rem;margin-bottom:.25rem}.trk span{padding:.5rem 1rem .3rem}.stick{padding-top:.4rem}.stick button,.big button{min-height:2.9rem}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>6.7</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>6.8.2</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
 <script>
@@ -1404,9 +1404,11 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 /* ===== Tracks as XML files ===============================================
    x = metres to the right, y = metres forward, heading = the way you fly through, in compass degrees (0 forward, 90 right).
    Own tracks are kept as their XML text, so a later version of the sim reads them afresh. */
+const SHARED = []; // tracks for everyone. Filled in on GitHub from the files in its tracks folder: [{ f: file name, x: XML text }]
+const REPO = 'https://github.com/linassnarskis2011-prog/five-inch';
 const XML_KINDS = { gate: 'gate', ladder: 'double', box: 'cube', dive: 'dive', raised: 'high', tower: 'tower', spire: 'spire', tunnel: 'tunnel', hurdle: 'hurdle', fence: 'fence', flag: 'flag' }, XML_ALSO = { double: 'ladder', cube: 'box', high: 'raised', hoop: 'gate' };
 const XML_HELP = `
-  Five Inch track file. Change it in any text editor, then open it in the sim: Fly, More, Track file, Open.
+  Five Inch track file. Change it in any text editor, then open it in the sim: drop it on Add a track in the Fly tab.
 
   x = metres to the right, y = metres forward. heading = the way you fly through: 0 forward, 90 right, 180 back, 270 left.
   gate = size of every opening on the track, in feet ("5x5") or metres ("2.6x1.9 m").
@@ -1426,7 +1428,7 @@ const XML_HELP = `
   Leave out heading, side or the whole course and the sim works them out from the order of the objects.
 `;
 
-function trackToXML(d) {
+function trackToXML(d, bare) {
   const a = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), n = v => String(+(+v).toFixed(2)), el = (t, o) => `<${t}${Object.entries(o).filter(([, v]) => v != null && v !== '').map(([k, v]) => ` ${k}="${a(v)}"`).join('')}/>`, deg = v => n((v % 360 + 360) % 360), name = Object.fromEntries(Object.entries(XML_KINDS).map(([k, v]) => [v, k])), I = k => d.ids?.[k] || k; // the names the pilot gave
   const colour = { blue: 'mixed', yellow: 'mixed', white: 'white' }, objects = Object.entries(d.s).map(([id, s]) => {
     const [k, x, z] = s, o = { id: I(id), x: n(x), y: n(-z) }; if (k == 'flag') return el('flag', { ...o, color: s[3] == 'white' ? 'white' : 'red', height: s[4] ? n(s[4]) : null });
@@ -1438,7 +1440,7 @@ function trackToXML(d) {
     const two = k == 'double' || k == 'spire' || (k == 'cube' && d.s[e[0]][4]); return el('fly', { id: I(e[0]), level: two ? (e[2] ? 'top' : 'bottom') : null, back: e[1] == -1 ? 'yes' : null });
   });
   const size = typeof d.size == 'string' && d.size != 'real' ? { std: '5x5', champ: '7x6' }[d.size] : (Array.isArray(d.size) ? d.size : SIZES[d.size]).map(n).join('x') + ' m', line = d.line ? `\n  <!-- the racing line, a point about every metre: x,y,height -->\n  <line>\n${d.line.reduce((L, p, i) => { (i % 8 ? L[L.length - 1] : L[L.push([]) - 1]).push([n(p[0]), n(-p[2]), n(p[1])].join(',')); return L; }, []).map(r => '    ' + r.join(' ')).join('\n')}\n  </line>` : '';
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<!--${XML_HELP.replace(/--/g, '- -')}-->\n<track name="${a(d.name)}" gate="${size}" behind="${n(d.back || 5)}"${d.note ? ` note="${a(d.note)}"` : ''}>\n  <objects>\n    ${objects.join('\n    ')}\n  </objects>\n  <course>\n    ${course.join('\n    ')}\n  </course>${line}\n</track>\n`;
+  const head = bare ? '' : `<?xml version="1.0" encoding="UTF-8"?>\n<!--${XML_HELP.replace(/--/g, '- -')}-->\n`; return `${head}<track name="${a(d.name)}" gate="${size}" behind="${n(d.back || 5)}"${d.note ? ` note="${a(d.note)}"` : ''}>\n  <objects>\n    ${objects.join('\n    ')}\n  </objects>\n  <course>\n    ${course.join('\n    ')}\n  </course>${line}\n</track>\n`;
 }
 
 /* XML text -> a track. Throws an Error whose message tells the pilot what to change */
@@ -1480,9 +1482,14 @@ function trackFromXML(txt) {
 }
 
 const MyTracks = {
-  load() { for (const x of Store.get('tracks', [])) try { this.put(trackFromXML(x)); } catch { /* left in the store: a later version may read it */ } },
+  load() {
+    const same = d => trackToXML({ ...d, note: '' }, 1), all = new Map(); for (const { f, x } of SHARED) try { const d = trackFromXML(x); Object.assign(d, { id: d.id.replace(/^my-/, 'all-'), own: false, shared: String(f) }); this.put(d); all.set(same(d), d); } catch { /* one bad file must not stop the others */ }
+    for (const x of Store.get('tracks', [])) try { // a track of your own that everyone has by now is shown once, and keeps its best time
+      const d = trackFromXML(x), s = all.get(same(d)); if (!s) { this.put(d); continue; } const b = Store.get('best.' + d.id, null), o = Store.get('best.' + s.id, null); if (b && (!o || b.t < o.t)) Store.set('best.' + s.id, b); if (cfg.track == d.id) cfg.track = s.id;
+    } catch { /* left in the store: a later version may read it */ }
+  },
   /* a saved copy of a track with a recorded lap, gates untouched: the lap still fits, so ghost and opponents come back too */
-  lap(d) { if (d.pro) return d; const A = buildTrack(d).passes; for (const t of TRACK_DEFS) if (t.pro && !t.own) { const B = (this.known ??= {})[t.id] ??= buildTrack(t).passes; if (A.length == B.length && A.every((p, i) => p.p.every((v, k) => Math.abs(v - B[i].p[k]) < .03) && p.n.every((v, k) => Math.abs(v - B[i].n[k]) < .01) && Math.abs(p.w - B[i].w) < .03)) return Object.assign(d, { pro: t.pro, who: t.who, pace: t.pace, ai: t.ai, line: t.line, margin: t.margin }); } return d; },
+  lap(d) { if (d.pro) return d; const n = TRACK_DEFS.filter(t => t.pro && !t.own && !t.shared && t.q.filter(e => e[0] != 'via').length == d.q.filter(e => e[0] != 'via').length); if (!n.length) return d; const A = buildTrack(d).passes; for (const t of n) { const B = (this.known ??= {})[t.id] ??= buildTrack(t).passes; if (A.length == B.length && A.every((p, i) => p.p.every((v, k) => Math.abs(v - B[i].p[k]) < .03) && p.n.every((v, k) => Math.abs(v - B[i].n[k]) < .01) && Math.abs(p.w - B[i].w) < .03)) return Object.assign(d, { pro: t.pro, who: t.who, pace: t.pace, ai: t.ai, line: t.line, margin: t.margin }); } return d; },
   put(d) { this.lap(d); const i = TRACK_DEFS.findIndex(t => t.id == d.id); if (i < 0) TRACK_DEFS.push(d); else TRACK_DEFS[i] = d; delete UI.maps[d.id]; return i >= 0; },
   /* open a file: returns what to tell the pilot */
   add(txt) {
@@ -1491,6 +1498,12 @@ const MyTracks = {
     Store.set('tracks', [...xs, txt]); if (Store.get('tracks', []).length != xs.length + 1) throw new Error('The track could not be saved on this computer.'); this.put(d); return [d, !!old];
   },
   remove(id) { Store.set('tracks', Store.get('tracks', []).filter(x => { try { return trackFromXML(x).id != id; } catch { return true; } })); Store.set('best.' + id, null); const i = TRACK_DEFS.findIndex(t => t.id == id && t.own); if (i >= 0) TRACK_DEFS.splice(i, 1); },
+  /* the GitHub page that adds this track for everyone, with the file already filled in. Windows opens addresses of up to 2081 characters, so a longer track is packed, and a very long one is pasted by hand */
+  async shareURL(d) {
+    const t = new Date(), two = v => String(v).padStart(2, '0'), stamp = `${t.getUTCFullYear()}${two(t.getUTCMonth() + 1)}${two(t.getUTCDate())}-${two(t.getUTCHours())}${two(t.getUTCMinutes())}${two(t.getUTCSeconds())}`, text = trackToXML(d, 1), base = `${REPO}/new/main?filename=tracks/${d.id.replace(/^(my|all)-/, '')}.${stamp}.xml`, enc = v => '&value=' + encodeURIComponent(v).replace(/%20/g, '+'), fits = u => u.length < 2000;
+    if (fits(base + enc(text))) return { url: base + enc(text), text, filled: true };
+    try { const z = new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); let b = ''; for (const c of z) b += String.fromCharCode(c); const u = base + enc(`<track packed="${btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}"/>\n`); if (fits(u)) return { url: u, text, filled: true }; } catch { /* no packing here */ } return { url: base, text, filled: false };
+  },
 };
 </script>
 <script>
@@ -1508,15 +1521,22 @@ const UI = {
     return `<div class="f${f.opts.map(o => o[1]).join('').length > 34 ? ' many' : ''}" role="radiogroup" aria-labelledby="${id}-l"><span id="${id}-l">${f.label}</span><div class="seg">${f.opts.map(([a, b], i) => `<label><input type="radio" id="${id}-${i}" name="${id}" ${d} value="${a}" ${String(a) == String(v) ? 'checked' : ''}><span>${b}</span></label>`).join('')}</div>${f.hint ? `<small>${f.hint}</small>` : ''}</div>`;
   },
   map(id) { const T = this.maps[id] ??= buildTrack(TRACK_DEFS.find(t => t.id == id)), P = T.path.P; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of P) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[2]); d = Math.max(d, p[2]); } const m = 4; return `<svg preserveAspectRatio="xMinYMid" viewBox="${a - m} ${c - m} ${b - a + 2 * m} ${d - c + 2 * m}" aria-hidden="true"><path d="M${P.filter((_, i) => i % 4 == 0).map(p => p[0].toFixed(1) + ' ' + p[2].toFixed(1)).join('L')}Z" vector-effect="non-scaling-stroke"/>${Object.values(T.structs).filter(q => q.kind != 'flag').flatMap(q => { const c = Math.cos(q.yaw * RAD), z = Math.sin(q.yaw * RAD), o = 1.5, l = (u, v, a, b) => `<line x1="${(q.x + c * u - z * v).toFixed(2)}" y1="${(q.z + z * u + c * v).toFixed(2)}" x2="${(q.x + c * a - z * b).toFixed(2)}" y2="${(q.z + z * a + c * b).toFixed(2)}" vector-effect="non-scaling-stroke"/>`; return /cube|dive/.test(q.kind) ? [l(-o, -o, o, -o), l(o, -o, o, o), l(o, o, -o, o), l(-o, o, -o, -o)] : [l(-1.8, 0, 1.8, 0)]; }).join('')}</svg>`; }, maps: {},
+  mine() { const d = TRACK_DEFS.find(t => t.id == cfg.track); return d?.own || d?.shared ? d : null; },
+  /* where tracks are added, and what can be done with the chosen one if it is not built in */
+  trackBar() {
+    const d = this.mine(), S = this.share?.id == d?.id && this.share; return `<input type="file" id="tfile" accept=".xml,text/xml,application/xml" multiple hidden><button class="drop" data-a="topen"><b>Add a track</b> <span>Drop an XML file here, or click to choose one</span></button>
+${d ? `<div class="f bind"><span>${h(d.name)}<small>${d.shared ? 'Everyone has this track' : 'Only on this computer'}</small></span><div class="three">${d.shared ? '' : '<button data-a="tshare">Share with everyone</button>'}<button data-a="tsave">Save</button>${d.own ? '<button data-a="tdel">Remove</button>' : Store.get('sharer', 0) ? '<button data-a="tunshare">Remove for everyone</button>' : ''}</div></div><div id="txml"></div>` : ''}
+${S ? `<section class="how"><h2>${S.del ? 'Remove it on GitHub' : 'Finish it on GitHub'}</h2><ol>${(S.del ? ['GitHub is open in your browser. Sign in if it asks.', 'Press the green <b>Commit changes</b> button, then press it once more in the window that opens.', 'After about 5 minutes the track is gone for everyone who restarts the sim.'] : ['GitHub is open in your browser. Sign in if it asks.', S.filled ? 'The track is already filled in. If the big box is empty, click in it and press Ctrl+V.' : 'Click in the big empty box and press Ctrl+V. The track is already copied.', 'Press the green <b>Commit changes</b> button, then press it once more in the window that opens.', 'After about 5 minutes everyone who restarts the sim gets the track.']).map(x => `<li>${x}</li>`).join('')}</ol><p>Only the owner of the sim’s GitHub page can do this right away. A track from anyone else waits there until the owner accepts it.</p><p><a href="${h(S.url)}" target="_blank" rel="noopener">Open GitHub again</a></p></section>` : ''}`;
+  },
   tabs: {
     fly() {
       const R = UI.result, paused = mode == 'pause';
       return `${paused ? `<div class="go big"><button class="main" data-a="resume">Resume</button><button data-a="again">Restart</button><button data-a="quit">Quit</button></div>` : ''}
 ${R && !paused ? `<section class="res"><h2>${R.rows[0].me ? 'You won' : 'You finished ' + ['', '2nd', '3rd', '4th'][R.rows.findIndex(r => r.me)]}</h2><table><tr><th>Pilot<th>Time<th>Best lap</tr>${R.rows.map(r => `<tr class="${r.me ? 'me' : ''}"><td>${r.n}<td>${r.t ? fmt(r.t) : 'still flying'}<td>${fmt(r.b)}</tr>`).join('')}</table><p>Your laps: ${R.laps.map(fmt).join(', ')}</p></section>` : ''}
-${paused ? '' : `<div class="tracks" role="radiogroup" aria-label="Track">${TRACK_DEFS.map(t => { const b = Store.get('best.' + t.id, null); return `<label class="trk" title="${h(t.note)}"><input type="radio" name="trk" id="trk-${t.id}" value="${t.id}" ${t.id == cfg.track ? 'checked' : ''}><span>${UI.map(t.id)}<b>${h(t.name)}</b><em>${b ? fmt(b.t) : ''}</em></span></label>`; }).join('')}</div>`}
+${paused ? '' : `<div class="tracks" role="radiogroup" aria-label="Track">${TRACK_DEFS.map(t => { const b = Store.get('best.' + t.id, null); return `<label class="trk" title="${h(t.note)}"><input type="radio" name="trk" id="trk-${t.id}" value="${t.id}" ${t.id == cfg.track ? 'checked' : ''}><span>${UI.map(t.id)}<b>${h(t.name)}</b><em>${b ? fmt(b.t) : ''}</em></span></label>`; }).join('')}</div>${UI.trackBar()}`}
 <div class="pair"><div class="f"><span id="cam-l">Camera angle</span><div class="step" role="group" aria-labelledby="cam-l"><button data-a="cam" data-d="-5" aria-label="Less">−</button><output id="cam-v">${quadCfg.cam}°</output><button data-a="cam" data-d="5" aria-label="More">+</button></div></div>
 ${paused ? '' : UI.field(UI.seg('cfg', 'foes', 'Opponents', [[0, '0'], [1, '1'], [2, '2'], [3, '3']]))}</div>
-${UI.more('fly', `${UI.field(UI.seg('cfg', 'pace', 'Opponent speed', [['club', 'Club'], ['fast', 'Fast'], ['pro', 'Pro']]))}${UI.field(UI.seg('cfg', 'laps', 'Laps', [[3, '3'], [5, '5'], [10, '10']]))}${UI.field(UI.tog('cfg', 'zones', 'Rings in the gates'))}${UI.field(UI.tog('cfg', 'line', 'Racing line'))}${UI.field(UI.tog('cfg', 'glow', 'Light up the next gate'))}${UI.field(UI.tog('cfg', 'ghost', 'Ghost of my best lap'))}${UI.field(UI.tog('cfg', 'pro', 'Ghost of the pro'))}${UI.field(UI.tog('cfg', 'solid', 'Bounce off gates'))}${UI.field(UI.tog('cfg', 'respawn', 'Put me back after a crash'))}${paused ? '' : `<div class="f bind"><span>Track file<small>XML. You can also drop one on this page.</small></span><div class="three"><input type="file" id="tfile" accept=".xml,text/xml,application/xml" hidden><button data-a="topen">Open</button><button data-a="tsave">Save</button>${TRACK_DEFS.find(t => t.id == cfg.track)?.own ? '<button data-a="tdel">Remove</button>' : ''}</div></div><div id="txml"></div>`}
+${UI.more('fly', `${UI.field(UI.seg('cfg', 'pace', 'Opponent speed', [['club', 'Club'], ['fast', 'Fast'], ['pro', 'Pro']]))}${UI.field(UI.seg('cfg', 'laps', 'Laps', [[3, '3'], [5, '5'], [10, '10']]))}${UI.field(UI.tog('cfg', 'zones', 'Rings in the gates'))}${UI.field(UI.tog('cfg', 'line', 'Racing line'))}${UI.field(UI.tog('cfg', 'glow', 'Light up the next gate'))}${UI.field(UI.tog('cfg', 'ghost', 'Ghost of my best lap'))}${UI.field(UI.tog('cfg', 'pro', 'Ghost of the pro'))}${UI.field(UI.tog('cfg', 'solid', 'Bounce off gates'))}${UI.field(UI.tog('cfg', 'respawn', 'Put me back after a crash'))}${paused || UI.mine() ? '' : '<div class="f bind"><span>Save this track<small>As an XML file</small></span><button data-a="tsave">Save</button></div><div id="txml"></div>'}
 <p class="keys"><kbd>R</kbd> last gate <kbd>Backspace</kbd> restart <kbd>Esc</kbd> menu <kbd>F</kbd> full screen</p>${APP && !paused ? '<div class="go"><button data-a="exit">Exit</button></div>' : ''}`)}
 ${paused ? '' : `<div class="go stick"><button class="main" data-a="race">Race</button><button data-a="practice">Practice</button></div>`}`;
     },
@@ -1555,6 +1575,7 @@ ${UI.more('video', `${UI.field(UI.range('cfg', 'fov', 'Field of view', 90, 150, 
   size(n) { const [w, H] = screenPx(), lo = Math.min(w, H), k = (n || lo) / lo; return cfg.wide || w / H < 4 / 3 ? [Math.round(w * k), Math.round(H * k)] : [Math.round(H * k * 4 / 3), Math.round(H * k)]; },
   open: new Set(), more(id, html, label = 'More') { return `<details id="d-${id}"${this.open.has('d-' + id) ? ' open' : ''}><summary>${label}</summary>${html}</details>`; }, // rarely used settings stay folded, and stay open once opened
   show(t = this.tab) { this.tab = t; this.opened = performance.now(); if (t != 'radio') { this.cal = null; Input.onbind = null; } for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-current', b.dataset.t == t); $('body').innerHTML = this.tabs[t](); $('body').scrollTop = 0; this.after(); },
+  redraw() { const y = $('body').scrollTop; this.show(); $('body').scrollTop = y; document.querySelector('.how')?.scrollIntoView({ block: 'center' }); },
   after() { if (this.tab == 'rates') this.curve(); if (this.tab == 'quad') this.perf(); if (this.cal) { this.cal.draw(this.cal); } },
   note(s, ms = 7000) { $('note').textContent = s; $('note').hidden = !s; clearTimeout(this.nt); this.nt = setTimeout(() => $('note').hidden = true, ms); },
   perf() { const s = stats = quadStats(model); if (!$('perf')) return; $('perf').innerHTML = [['Thrust to weight', s.twr.toFixed(1) + ':1'], ['Hover', Math.round(s.hover * 100) + '%'], ['Top speed', Math.round(s.top) + ' km/h']].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); },
@@ -1613,8 +1634,11 @@ function readDump(txt) {
   return { n, text: (got.size ? 'Read your ' + [...got].join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' : '') + (other ? ' Your rates type is ' + type + ', which this sim does not have, so rates were left alone.' : '') };
 }
 /* open and save tracks as XML files */
-function openTrack(txt, file = '') { if (mode == 'fly') return; try { const [d, again] = MyTracks.add(txt); if (mode == 'pause') quit(); UI.result = null; loadTrack(d.id); saveAll(); UI.open.add('d-fly'); UI.show('fly'); $('trk-' + d.id)?.closest('label').scrollIntoView({ block: 'center' }); UI.note(d.name + (again ? ' is updated.' : ' is added to your tracks.')); } catch (x) { UI.note((file ? file + ': ' : '') + x.message, 15000); } }
-async function readTrack(f) { if (!f) return; if (f.size > 1e6) return UI.note('That file is too big for a track.'); openTrack(await f.text(), f.name); }
+async function readTracks(L) { // adds them all, then shows the last one
+  const good = [], bad = []; for (const f of [...L || []].slice(0, 20)) try { if (f.size > 1e6) throw new Error('that file is too big for a track.'); good.push(MyTracks.add(await f.text())); } catch (x) { bad.push(f.name + ': ' + x.message); }
+  if (good.length && mode != 'fly') { const [d, again] = good.at(-1), n = new Set(good.map(g => g[0].id)).size; if (mode == 'pause') quit(); UI.result = null; UI.share = null; loadTrack(d.id); saveAll(); UI.show('fly'); $('trk-' + d.id)?.closest('label').scrollIntoView({ block: 'center' }); UI.note([n > 1 ? n + ' tracks are added.' : d.name + (again ? ' is updated.' : ' is added.'), ...bad].join(' '), bad.length ? 15000 : 7000); } else if (bad.length) UI.note(bad.join(' '), 15000);
+}
+async function shareTrack() { const d = UI.mine(); if (!d) return; const S = await MyTracks.shareURL(d); try { await navigator.clipboard.writeText(S.text); } catch { /* the page is filled in anyway */ } Store.set('sharer', 1); UI.share = { id: d.id, ...S }; window.open(S.url, '_blank', 'noopener'); UI.redraw(); }
 async function saveTrack() {
   const d = TRACK_DEFS.find(t => t.id == cfg.track), x = trackToXML(d), name = (d.name.replace(/[^\p{L}\p{N} ._-]+/gu, '').trim().replace(/\s+/g, '-') || 'track') + '.xml';
   if (self !== top) { // the copy on claude.ai: files go through its own save window
@@ -1623,8 +1647,8 @@ async function saveTrack() {
   }
   const a = document.createElement('a'), u = URL.createObjectURL(new Blob([x], { type: 'application/xml' })); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
 }
-addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); readTrack(e.dataTransfer?.files?.[0]); });
-$('body').addEventListener('change', e => { if (e.target.id == 'tfile') { readTrack(e.target.files[0]); e.target.value = ''; } });
+const dragging = on => document.body.classList.toggle('dragging', on); addEventListener('dragover', e => { e.preventDefault(); dragging(true); if (mode != 'fly' && UI.tab != 'fly') UI.show('fly'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) dragging(false); }); addEventListener('drop', e => { e.preventDefault(); dragging(false); readTracks(e.dataTransfer?.files); });
+$('body').addEventListener('change', e => { if (e.target.id == 'tfile') { const L = [...e.target.files]; e.target.value = ''; readTracks(L); } });
 document.querySelector('nav').onclick = e => { const t = e.target.closest('button')?.dataset.t; if (t) UI.show(t); };
 $('radio').onclick = () => UI.show('radio');
 $('body').addEventListener('toggle', e => { const id = e.target.id; if (id) UI.open[e.target.open ? 'add' : 'delete'](id); }, true);
@@ -1641,7 +1665,7 @@ $('body').addEventListener('click', async e => {
   else if (a == 'cal') { UI.cal = new Calibration(c => UI.drawCal(c), () => { UI.cal = null; UI.show('radio'); UI.note('Calibration saved for this radio.'); }); UI.show('radio'); } else if (a == 'calstop') { UI.cal = null; UI.show('radio'); } else if (a == 'calsave') UI.cal.finish(); else if (a == 'forget') { Input.forget(); } else if (a == 'flip') { const m = structuredClone(Input.map), k = e.target.closest('button').dataset.k; m[k].s *= -1; UI.byHand(m); } else if (a == 'spring') { const m = structuredClone(Input.map); m.center = !m.center; m.dead = m.center ? 6 : 0; UI.byHand(m); }
   else if (a == 'bind') { const k = b.dataset.k; b.textContent = 'Flip it now'; Input.onbind = { k, done: r => { Input.save({ ...Input.map, [k]: r }); UI.show('radio'); } }; }
   else if (a == 'dump') { const r = readDump($('dump').value); if (!r.n) UI.note('No rates or PIDs found in that text. Copy the whole CLI dump.'); else { saveAll(); if (run) run.q.setup(model, pids); UI.show('rates'); UI.note(r.text); } }
-  else if (a == 'topen') $('tfile').click(); else if (a == 'tsave') saveTrack(); else if (a == 'tdel') { if (b.dataset.sure) { const d = TRACK_DEFS.find(t => t.id == cfg.track); MyTracks.remove(cfg.track); loadTrack(TRACK_DEFS[0].id); saveAll(); UI.show('fly'); UI.note(d.name + ' is removed.'); } else { b.dataset.sure = 1; b.textContent = 'Really remove?'; } }
+  else if (a == 'topen') $('tfile').click(); else if (a == 'tsave') saveTrack(); else if (a == 'tshare') shareTrack(); else if (a == 'tunshare') { const d = UI.mine(), url = `${REPO}/delete/main/tracks/${encodeURIComponent(d.shared)}`; UI.share = { id: d.id, url, del: true }; window.open(url, '_blank', 'noopener'); UI.redraw(); } else if (a == 'tdel') { if (b.dataset.sure) { const d = TRACK_DEFS.find(t => t.id == cfg.track); MyTracks.remove(cfg.track); loadTrack(TRACK_DEFS[0].id); saveAll(); UI.show('fly'); UI.note(d.name + ' is removed from this computer.'); } else { b.dataset.sure = 1; b.textContent = 'Really remove?'; } }
   else if (a == 'relaunch') APP.relaunch(); else if (a == 'exit') APP.quit();
   else if (a == 'hid') { try { if (Input.hid) { Input.hidOff = true; await Input.hidClose(); } else { Input.hidOff = false; await Input.hidAuto(); if (!Input.hid) await Input.hidPick(); } } catch (x) { UI.note(x.message); } UI.show('radio'); } else if (a == 'rdef') { delete pids.t; Object.assign(pids, PID_DEFAULTS); saveAll(); UI.show('rates'); } else if (a == 'rstock') { Object.assign(pids, PID_STOCK, { t: { ...TUNE_DEFAULTS } }); saveAll(); UI.show('rates'); } else if (a == 'cam') { quadCfg.cam = clamp(+b.dataset.d > 0 ? Math.floor(quadCfg.cam / 5) * 5 + 5 : Math.ceil(quadCfg.cam / 5) * 5 - 5, 0, 75); model = quadModel(quadCfg); if (run) run.q.setup(model, pids); saveAll(); $('cam-v').textContent = quadCfg.cam + '°'; } else if (a == 'qdef') { Object.assign(quadCfg, SETUPS[quadCfg.build]?.quad || QUAD_DEFAULTS, { cam: quadCfg.cam }); model = quadModel(quadCfg); saveAll(); UI.show('quad'); }
 });
