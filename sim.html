@@ -62,7 +62,7 @@ dl{display:flex;gap:3.5rem;margin:.75rem 0 1rem}dt{font-size:.9rem;color:var(--d
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 1rem;padding-top:.9rem}h1{font-size:2rem}#radio{order:3;width:100%}nav{gap:0;justify-content:space-between}nav button{font-size:1rem}}
 @media(max-height:560px) and (min-width:561px){header{padding:.5rem var(--pad) 0}h1{font-size:1.6rem}nav button{min-height:2.75rem;font-size:1rem}#body{padding-top:.6rem}.tracks{grid-template-columns:repeat(4,1fr)}.trk svg{height:3.75rem;margin-bottom:.25rem}.trk span{padding:.5rem 1rem .3rem}.stick{padding-top:.4rem}.stick button,.big button{min-height:2.9rem}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>7.5</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>7.6</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
 <script>
@@ -75,7 +75,7 @@ const RHO = 1.225, GRAV = 9.81, RAD = Math.PI / 180;
 const SCALE = 0.85;
 const DN = 0.3, PROP_R = 0.0648, DISC_A = Math.PI * PROP_R * PROP_R;
 
-const QUAD_DEFAULTS = { build: 'champ', mass: 470, kv: 2100, cells: 6, mah: 1300, cam: 55, drain: true, wind: 0, tough: false, wash: 10, drag: 100, grav: 120, inertia: 170 }; // inertia 100% is the real weight alone; more makes the quad fly like a heavier one, see quadModel. gravity 120%: idling props, slowing motors and the wing effect hold a real quad up a little; with 120% the drop after a throttle cut is that of a free fall in every attitude
+const QUAD_DEFAULTS = { build: 'champ', mass: 470, kv: 2100, cells: 6, mah: 1300, cam: 55, drain: true, wind: 0, tough: false, wash: 10, drag: 100, grav: 120, slide: 250 }; // slide 100% is the measured sideways drag; more lets the quad drift further out of a turn, see quadModel. gravity 120%: idling props, slowing motors and the wing effect hold a real quad up a little; with 120% the drop after a throttle cut is that of a free fall in every attitude
 /* Two measured power trains. champ: thrust left over at every speed in three laps by MinChan "MCK" Kim at the 2026 MultiGP
    Championship (flight path from his public DVR by the ghostline project, attitude solved from the same video).
    hq: 24 V bench test of a 2207 2160KV motor on a 5.1 x 2.9 HQ R29 prop, scaled to the user's own race footage. */
@@ -120,12 +120,12 @@ const BLACKBOXQ = { // its tune is the one in the blackbox, the same as the Drip
 
 /* Thrust is what is left after inflow; drag has a part from the spinning props (strong sideways) and a part from the body. */
 function quadModel(q) {
-  const m = q.mass / 1000, B = BUILDS[q.build] || BUILDS.champ, D = (q.drag ?? 100) / 100, K = (q.inertia ?? QUAD_DEFAULTS.inertia) / 100;
+  const m = q.mass / 1000, B = BUILDS[q.build] || BUILDS.champ, D = (q.drag ?? 100) / 100, S = Math.max(1, (q.slide ?? QUAD_DEFAULTS.slide) / 100);
   return {
-    /* inertia K: the quad flies like one that is K times heavier. It speeds up, slows down and changes direction that much later, needs more throttle to hover, and falls just as fast.
-       It still turns around its own axes as quickly as the real one. bt: working harder does not empty its battery sooner */
-    bt: K ** -1.25,
-    m: m * K, air: 1 / (q.scale || SCALE), wash: (q.wash ?? 10) / 100, cells: q.cells, mah: q.mah, drain: q.drain,
+    /* slide S: how far the quad drifts out of a turn when the nose is already round. The air stops sideways speed S times less, and the path bends to the new way a little later.
+       Only sideways: punch, hover, falling and the glide straight ahead stay those of the real quad. sc: share of the sideways drag left out, si: share of the sideways push that is lost at speed */
+    sc: 1 - 1 / S, si: 1 - 1 / (1 + .12 * (S - 1)),
+    m, air: 1 / (q.scale || SCALE), wash: (q.wash ?? 10) / 100, cells: q.cells, mah: q.mah, drain: q.drain,
     Kt: 60 / (2 * Math.PI * q.kv * (B.kvk || 1)),   // N·m per amp
     Rm: B.Rm, Rd: B.Rd || 0.045,             // speed lost to load, as a resistance, ohm; and the real winding + ESC resistance, which sets how fast a motor reacts (about 14 ms)
     Rb: B.Rb * q.cells * Math.sqrt(1600 / q.mah), // pack resistance, ohm
@@ -298,7 +298,7 @@ class Quad {
     dragY += brake; this.vrs += (vr - this.vrs) * Math.min(1, dt * 30);
     /* ---- battery ---- */
     this.amps += (ib - this.amps) * Math.min(1, dt * 400);
-    if (M.drain) this.used += Math.max(0, ib) * dt / 3.6 * M.bt;
+    if (M.drain) this.used += Math.max(0, ib) * dt / 3.6;
     this.vbat = cellOCV(M.drain || M.hold == 1 ? 1 - this.used / M.mah : M.hold) * M.cells - this.amps * M.Rb;
     /* ---- rigid body ---- */
     this.dx = this.r00 * dragX + this.r01 * dragY + this.r02 * dragZ; this.dy = this.r10 * dragX + this.r11 * dragY + this.r12 * dragZ; this.dz = this.r20 * dragX + this.r21 * dragY + this.r22 * dragZ;
@@ -306,6 +306,11 @@ class Quad {
     const im = 1 / M.m; let pw = (lift * im / M.gp - .2) / .75; pw = pw < 0 ? 0 : pw > 1 ? 1 : pw * pw * (3 - 2 * pw); // 0: props idling, 1: carrying the quad
     const g = M.gr + (M.gp - M.gr) * pw + (bodyUp > 0 ? bodyUp * M.glide * im * (1 - pw) : 0);
     this.ax = (this.r00 * fx + this.r01 * fy + this.r02 * fz) * im; this.ay = (this.r10 * fx + this.r11 * fy + this.r12 * fz) * im - g; this.az = (this.r20 * fx + this.r21 * fy + this.r22 * fz) * im;
+    if (M.sc) {
+      let sx = this.r00, sz = this.r20; const l = Math.sqrt(sx * sx + sz * sz); // the quad's side, level with the ground
+      if (l > 1e-3) { sx /= l; sz /= l; const D = this.dx * sx + this.dz * sz; if (D * (this.vx * sx + this.vz * sz) < 0) { const k = D * M.sc; this.dx -= k * sx; this.dz -= k * sz; this.ax -= k * sx * im; this.az -= k * sz * im; } }
+      const h2 = this.vx * this.vx + this.vz * this.vz; if (h2 > .01) { const h = Math.sqrt(h2), px = -this.vz / h, pz = this.vx / h, k = (this.ax * px + this.az * pz) * M.si * h2 / (h2 + 16); this.ax -= k * px; this.az -= k * pz; } // across the flight path, fading out below walking pace
+    }
     this.vx += this.ax * dt; this.vy += this.ay * dt; this.vz += this.az * dt;
     this.px += this.vx * dt; this.py += this.vy * dt; this.pz += this.vz * dt;
     const a = this.wx, b = this.wy, c = this.wz, Lx = M.Ix * a, Ly = M.Iy * b + H, Lz = M.Iz * c;
@@ -754,7 +759,8 @@ class Pilot {
     this.ix = Math.max(-6, Math.min(6, this.ix + ex * ki * dt)); this.iy = Math.max(-6, Math.min(6, this.iy + ey * ki * dt)); this.iz = Math.max(-6, Math.min(6, this.iz + ez * ki * dt));
     const im = 1 / q.M.m;
     const dk = Math.min(1, dt * (this.df || 500)); this.Dx = (this.Dx || 0) + (q.dx - (this.Dx || 0)) * dk; this.Dy = (this.Dy || 0) + (q.dy - (this.Dy || 0)) * dk; this.Dz = (this.Dz || 0) + (q.dz - (this.Dz || 0)) * dk;
-    let ax = ff[0] + a * tl[0] + kp * ex + kd * (v * tl[0] - q.vx) + this.ix - this.Dx * im, ay = ff[1] + a * tl[1] + kp * ey + kd * (v * tl[1] - q.vy) + this.iy - this.Dy * im + q.M.gp, az = ff[2] + a * tl[2] + kp * ez + kd * (v * tl[2] - q.vz) + this.iz - this.Dz * im;
+    let ax = ff[0] + a * tl[0] + kp * ex + kd * (v * tl[0] - q.vx) + this.ix, ay = ff[1] + a * tl[1] + kp * ey + kd * (v * tl[1] - q.vy) + this.iy - this.Dy * im + q.M.gp, az = ff[2] + a * tl[2] + kp * ez + kd * (v * tl[2] - q.vz) + this.iz;
+    const h2 = q.vx * q.vx + q.vz * q.vz; if (q.M.si && h2 > .01) { const h = Math.sqrt(h2), px = -q.vz / h, pz = q.vx / h, k = (ax * px + az * pz) * (1 / (1 - q.M.si * h2 / (h2 + 16)) - 1); ax += k * px; az += k * pz; } ax -= this.Dx * im; az -= this.Dz * im; // push harder across the path, where the quad slides
     this.age += dt; if (this.age < .3) { const lim = 30 + this.age * 90, hz = Math.hypot(ax, az); ay = Math.max(ay, 11); if (hz > lim) { ax *= lim / hz; az *= lim / hz; } } // lift off before leaning in
     let L = Math.hypot(ax, ay, az); if (L < 1) { ay += 1; L = Math.hypot(ax, ay, az); }
     const ux = ax / L, uy = ay / L, uz = az / L;
@@ -1246,7 +1252,7 @@ if (Store.get('ver', 0) < 10) { if (cfg.fov == 132 && cfg.lens == 100) { cfg.fov
 if (Store.get('ver', 0) < 13) { try { localStorage.removeItem('fiveinch.best.butter'); } catch { } Store.set('ver', 13); } // the Flyingbutter track got gates of 50 cm
 if (Store.get('ver', 0) < 16) { try { localStorage.removeItem('fiveinch.best.mail-321af26c7b07'); } catch { } Store.set('ver', 16); } // Seskines vasara 2 got other gates, 15% smaller than in the file
 if (Store.get('ver', 0) < 17) { try { for (const k of Object.keys(localStorage)) if (k.startsWith('fiveinch.best.')) { const v = localStorage.getItem(k); localStorage.removeItem(k); if (v && v != 'null') localStorage.setItem(k.replace('.best.', '.best100.'), v); } } catch { } Store.set('ver', 17); } // 7.0: the whole sim at 85%. Old best times are put aside
-if (Store.get('ver', 0) < 18) { quadCfg.inertia = QUAD_DEFAULTS.inertia; if (Store.get('quad', null)) Store.set('quad', quadCfg); for (const b of ['own', 'drip', 'mrsim', 'bbq']) { const u = Store.get('setup.' + b, null); if (u?.quad) { u.quad.inertia = QUAD_DEFAULTS.inertia; Store.set('setup.' + b, u); } } Store.set('ver', 18); } // 7.5: inertia now means a heavier quad; the number of 7.4 meant something else
+if (Store.get('ver', 0) < 19) { delete quadCfg.inertia; if (Store.get('quad', null)) Store.set('quad', quadCfg); for (const b of ['own', 'drip', 'mrsim', 'bbq']) { const u = Store.get('setup.' + b, null); if (u?.quad) { delete u.quad.inertia; Store.set('setup.' + b, u); } } Store.set('ver', 19); } // the inertia slider of 7.4 and 7.5 is gone: slide in turns took its place
 if (!BUILDS[quadCfg.build]) { quadCfg.build = 'hq'; if (quadCfg.cam == 55 && pids.t && pids.rp == DRIPPUH.pids.rp) quadCfg.cam = 60; Store.set('quad', quadCfg); } // the VelociDrone-style quad of 2.8 and 2.9 is gone: back to the Drippuh
 const PROPS = { blue: [.02, .16, .42], pink: [.72, .05, .38], grey: [.16, .17, .19] };
 const saveAll = () => { Store.set('cfg', cfg); Store.set('quad', quadCfg); Store.set('rates', rates); Store.set('pids', pids); };
@@ -1622,7 +1628,7 @@ ${UI.more('pid', `<table class="grid"><tr><td>${['P', 'I', 'D', ...(T ? ['D max'
 ${UI.field(UI.range('rates', 'cap', 'Throttle limit', 25, 100, 1, '%'))}`;
     },
     quad() {
-      return `${UI.field(UI.seg('quad', 'build', 'Quad', [['champ', 'Stock'], ['hq', 'Milder'], ['drip', 'Drippuh'], ['mrsim', 'MRSIM Q'], ['bbq', 'Black Box Quad']]))}${UI.field(UI.range('quad', 'cam', 'Camera angle', 0, 75, 1, '°'))}${UI.field(UI.range('quad', 'mass', 'Weight', 380, 800, 1, ' g'))}${UI.field(UI.range('quad', 'grav', 'Gravity', 100, 150, 5, '%'))}${UI.field(UI.range('quad', 'inertia', 'Inertia', 100, 300, 10, '%'))}${UI.field(UI.range('quad', 'drag', 'Drag', 50, 200, 5, '%'))}<dl id="perf"></dl>
+      return `${UI.field(UI.seg('quad', 'build', 'Quad', [['champ', 'Stock'], ['hq', 'Milder'], ['drip', 'Drippuh'], ['mrsim', 'MRSIM Q'], ['bbq', 'Black Box Quad']]))}${UI.field(UI.range('quad', 'cam', 'Camera angle', 0, 75, 1, '°'))}${UI.field(UI.range('quad', 'mass', 'Weight', 380, 800, 1, ' g'))}${UI.field(UI.range('quad', 'grav', 'Gravity', 100, 150, 5, '%'))}${UI.field(UI.range('quad', 'slide', 'Slide in turns', 100, 400, 10, '%'))}${UI.field(UI.range('quad', 'drag', 'Drag', 50, 200, 5, '%'))}<dl id="perf"></dl>
 ${UI.more('quad', `${UI.field(UI.range('quad', 'kv', 'Motor KV', 1500, 2800, 10, ''))}${UI.field(UI.seg('quad', 'cells', 'Battery', [[4, '4S'], [5, '5S'], [6, '6S']]))}${UI.field(UI.range('quad', 'mah', 'Capacity', 850, 2000, 50, ' mAh'))}${UI.field(UI.tog('quad', 'drain', 'Battery runs down'))}${UI.field(UI.range('quad', 'wash', 'Prop wash', 0, 60, 5, '%'))}${UI.field(UI.range('quad', 'wind', 'Wind', 0, 10, .5, ' m/s'))}${UI.field(UI.tog('quad', 'tough', 'Unbreakable frame'))}<div class="go"><button data-a="qdef">Reset the quad</button></div>`)}`;
     },
     res() {
