@@ -62,7 +62,7 @@ dl{display:flex;gap:3.5rem;margin:.75rem 0 1rem}dt{font-size:.9rem;color:var(--d
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 1rem;padding-top:.9rem}h1{font-size:2rem}#radio{order:3;width:100%}nav{gap:0;justify-content:space-between}nav button{font-size:1rem}}
 @media(max-height:560px) and (min-width:561px){header{padding:.5rem var(--pad) 0}h1{font-size:1.6rem}nav button{min-height:2.75rem;font-size:1rem}#body{padding-top:.6rem}.tracks{grid-template-columns:repeat(4,1fr)}.trk svg{height:3.75rem;margin-bottom:.25rem}.trk span{padding:.5rem 1rem .3rem}.stick{padding-top:.4rem}.stick button,.big button{min-height:2.9rem}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>6.10</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>6.11</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
 <script>
@@ -1336,7 +1336,7 @@ function turnArrow(r, line) { // points along the route when the next ring is ou
 }
 
 /* ---- the frame loop ---- */
-const Perf = { dts: new Float32Array(90), i: 0, iv: 16.7, scale: 1, tp: 0, cw: 0, ch: 0, sim: 0, fps: 60, last: 0, due: 0, lateN: 0, sync: null, settle: 0 };
+const Perf = { dts: new Float32Array(90), i: 0, iv: 16.7, scale: 1, tp: 0, cw: 0, ch: 0, sim: 0, fps: 60, last: 0, due: 0, settle: 0 };
 const cam = { eye: [0, 0, 0], right: [1, 0, 0], up: [0, 1, 0], back: [0, 0, 1], pose: {} };
 function camFromQuad(q, deg, tp) { // tp: seconds ahead, to cancel the display's own delay
   let { qw: w, qx: x, qy: y, qz: z } = q; if (tp > 0 && !q.pinned) { const h = tp / 2, p = q.wx * h, r = q.wy * h, s = q.wz * h, W = w - x * p - y * r - z * s, X = x + w * p + y * s - z * r, Y = y + w * r - x * s + z * p, Z = z + w * s + x * r - y * p, n = 1 / Math.hypot(W, X, Y, Z); w = W * n; x = X * n; y = Y * n; z = Z * n; } else tp = 0;
@@ -1357,23 +1357,22 @@ function budget(P, free, now) {
   if (have) { const fit = s * Math.sqrt(room / have); if (have > room * 1.1) s = Math.max(.75, s * .8, fit); else if (s < 1 && fit > s * 1.05) s = Math.min(1, fit); } else if (P.iv > 21) s = Math.max(.75, s * .9);
   if (s > .92) s = 1; if (Math.abs(s - P.scale) > .015) { P.scale = s; gfx.gpu = 0; } P.settle = P.i + 60;
 }
-/* Asks for the next frame. With a limit the wait is slept through, so the computer stays cooler; the last few ms are watched closely to keep the frames even. A computer whose timers wake up late is not slept on */
-function nextFrame(P, now, free) {
-  const w = P.due - now - 4; if (!free || !cfg.fps || mode != 'fly' || w < 1 || P.lateN > 5) return requestAnimationFrame(tick);
-  setTimeout(() => { if (performance.now() - now - w > 3.5) P.lateN++; else if (P.lateN > 0) P.lateN -= .02; requestAnimationFrame(tick); }, w);
-}
+/* V-sync off: the browser only hurries while the page keeps changing. A callback that changes nothing is followed by a pause of 1/60 s, which held everyone at 58 fps whatever the limit said.
+   So while it is too early for the next frame, half a millisecond at a time is waited here, and then a dot that nobody can see is changed to keep the browser awake. In between, the radio gets its turn */
+const awake = document.createElement('i'); awake.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;background:#000;opacity:.01;will-change:opacity;pointer-events:none'; document.body.append(awake); let blink = 0;
 function tick(ts) {
-  const now = performance.now(), P = Perf, free = APP?.uncapped, step = cfg.fps && mode == 'fly' ? 1000 / cfg.fps : 0, early = step && now < P.due - (free ? .15 : Math.min(4, step * .3)); // a frame that would come too soon for the limit is left out
-  const busy = free && P.sync && now - P.last < 60 && gfx.gl.getSyncParameter(P.sync, gfx.gl.SYNC_STATUS) != gfx.gl.SIGNALED;
-  if (step && !early && !busy) P.due = now - P.due > step ? now + step : P.due + step;
-  nextFrame(P, now, free); if (early) return;
-  if (gfx.lost || gfx.gl.isContextLost()) return;
-  if (free) { // no frame cap: never let more than one frame wait in the graphics queue, and idle in the menu
-    if (now - P.last < (mode == 'fly' ? step ? .5 : 1.9 : 15) || busy) return;
+  let now = performance.now(); const P = Perf, free = APP?.uncapped, step = cfg.fps && mode == 'fly' ? 1000 / cfg.fps : 0, early = step && !free && now < P.due - Math.min(4, step * .3); // a frame that would come too soon for the limit is left out
+  const lost = gfx.lost || gfx.gl.isContextLost();
+  if (free && mode == 'fly' && !lost) {
+    const left = step ? P.due - .1 - now : P.last + 1.9 - now; if (left > 0) { const till = now + Math.min(left, .5); while ((now = performance.now()) < till); }
+    if (left > .5) { awake.style.opacity = (blink ^= 1) ? .02 : .01; return void requestAnimationFrame(tick); }
   }
+  if (step && !early) P.due = now - P.due > step ? now + step : P.due + step;
+  requestAnimationFrame(tick); if (early || lost) return;
+  if (free && mode != 'fly' && now - P.last < 15) return; // idle in the menu
   const el = $('stage'), dpr = Math.min(devicePixelRatio || 1, gfx.small ? 1.75 : 2), ew = Math.max(16, Math.round(el.clientWidth * dpr)), eh = Math.max(16, Math.round(el.clientHeight * dpr)), exact = !gfx.small && Math.abs(P.cw - ew) < 4 && Math.abs(P.ch - eh) < 4, cw = exact ? P.cw : ew, ch = exact ? P.ch : eh, dt = now - P.last; P.last = now;
   if (dt < 200) P.dts[P.i++ % 90] = dt; if (P.i % 45 == 0) { const s = [...P.dts].filter(x => x > 0).sort((a, b) => a - b); P.iv = s[s.length >> 1] || 16.7; P.fps = 1000 * s.length / s.reduce((a, b) => a + b, 0); }
-  if (P.sync) { gfx.gl.deleteSync(P.sync); P.sync = null; } if (mode == 'fly') budget(P, free, now);
+  if (mode == 'fly') budget(P, free, now);
   const beat = !free && ts > now - 25 && ts <= now ? ts : now, lead = now - beat; // follow the monitor's own beat so motion is even, but use the newest stick position
   Input.poll(now); let drones = [], shadows = [], next = -1, line = -1, lineEnd = 0, zones = null, turn = null, osd = null, sig = 0, fov = cfg.fov;
   if (mode == 'fly' && run) {
@@ -1383,7 +1382,7 @@ function tick(ts) {
   } else if (warm > 0) { warm--; const o = track.slots[0]; lookAt([o.x + 6, 4, o.z + 6], [o.x, .5, o.z]); } // behind the menu nothing is drawn, except twice after a track is built, so that the first frame in the air does not have to wait for the graphics card
   else { UI.frame(now); return; }
   const fpv = mode == 'fly' && run, lens = fpv ? cfg.lens / 100 : .5;
-  gfx.resize(cw, ch, Math.min((cfg.size ? cfg.size / Math.min(cw, ch) : 1) * cfg.res / 100 * P.scale, Math.sqrt(13e6 / (cw * ch)), 8192 / Math.max(cw, ch)), !fpv || cfg.wide); if (gfx.T) { gfx.frame({ ...cam, fov, lens, own: fpv && PROPS[cfg.props] ? { q: cam.pose, color: PROPS[cfg.props] } : null, feed: mode == 'fly' ? cfg.feed : 0, sig, drones, shadows, next, line, lineEnd, zones, turn, time: (now / 1000) % 3600, osd, cols: Osd.cols, rows: Osd.rows, grass: GRASS[cfg.grass] }); P.sync = gfx.gl.fenceSync(gfx.gl.SYNC_GPU_COMMANDS_COMPLETE, 0); }
+  gfx.resize(cw, ch, Math.min((cfg.size ? cfg.size / Math.min(cw, ch) : 1) * cfg.res / 100 * P.scale, Math.sqrt(13e6 / (cw * ch)), 8192 / Math.max(cw, ch)), !fpv || cfg.wide); if (gfx.T) { gfx.frame({ ...cam, fov, lens, own: fpv && PROPS[cfg.props] ? { q: cam.pose, color: PROPS[cfg.props] } : null, feed: mode == 'fly' ? cfg.feed : 0, sig, drones, shadows, next, line, lineEnd, zones, turn, time: (now / 1000) % 3600, osd, cols: Osd.cols, rows: Osd.rows, grass: GRASS[cfg.grass] }); }
   UI.frame(now);
 }
 
@@ -1588,7 +1587,7 @@ ${UI.field(UI.seg('cfg', 'wide', 'Picture', [[false, 'Goggles 4:3'], [true, 'Wid
     },
     video() {
       return `${UI.field(UI.seg('cfg', 'grass', 'Grass', [[0, 'Off'], [1, 'Low'], [2, 'Mid'], [3, 'High']]))}${UI.field(UI.seg('cfg', 'props', 'Props', [['blue', 'Blue'], ['pink', 'Pink'], ['grey', 'Grey'], ['off', 'Off']]))}${UI.field(UI.range('cfg', 'vol', 'Volume', 0, 100, 1, '%'))}${UI.field({ t: 'text', o: 'cfg', k: 'name', label: 'Pilot name' })}
-${UI.more('video', `${UI.field(UI.range('cfg', 'fov', 'Field of view', 90, 150, 1, '°'))}${UI.field(UI.range('cfg', 'lens', 'Lens curve', 40, 100, 5, '%'))}${UI.field(UI.seg('cfg', 'feed', 'Video link', [[0, 'Clean'], [1, 'Digital'], [2, 'Analog']]))}${UI.field(UI.tog('cfg', 'cross', 'Show crosshair'))}${UI.field(UI.tog('cfg', 'extra', 'Show speed and height'))}${UI.field(UI.seg('cfg', 'predict', 'Cancel delay', [[0, 'Off'], [1, '1 frame'], [2, '2 frames']]))}${UI.field(UI.tog('cfg', 'lowlat', 'Low-latency canvas', 'Turn off if the picture flickers.'))}<p>Pro laps: MCK, from the ghostline project (MIT licence, © 2026 Saqoosha). Pro arena, from the TII Racing dataset (MIT licence, © 2023 TII Racing Jetsetters).</p>`)}`;
+${UI.more('video', `${UI.field(UI.range('cfg', 'fov', 'Field of view', 90, 150, 1, '°'))}${UI.field(UI.range('cfg', 'lens', 'Lens curve', 40, 100, 5, '%'))}${UI.field(UI.seg('cfg', 'feed', 'Video link', [[0, 'Clean'], [1, 'Digital'], [2, 'Analog']]))}${UI.field(UI.tog('cfg', 'cross', 'Show crosshair'))}${UI.field(UI.tog('cfg', 'extra', 'Show speed and height'))}${UI.field(UI.seg('cfg', 'predict', 'Cancel delay', [[0, 'Off'], [1, '1 frame'], [2, '2 frames']]))}${APP?.uncapped ? '' : UI.field(UI.tog('cfg', 'lowlat', 'Low-latency canvas', 'Turn off if the picture flickers.'))}<p>Pro laps: MCK, from the ghostline project (MIT licence, © 2026 Saqoosha). Pro arena, from the TII Racing dataset (MIT licence, © 2023 TII Racing Jetsetters).</p>`)}`;
     },
   },
   /* a picture size in pixels: lines, and how wide that makes it */
@@ -1708,9 +1707,9 @@ $('t-reset').onclick = () => act('reset'); $('t-menu').onclick = pause;
 (async () => {
   MyTracks.load(); UI.show('fly'); try { await Promise.race([Promise.all([document.fonts.load("800 100px 'Barlow Condensed'"), document.fonts.load("700 70px 'JetBrains Mono'")]), new Promise(r => setTimeout(r, 1800))]); } catch { }
   if (APP) { if (document.readyState != 'complete') await new Promise(r => addEventListener('load', r, { once: true })); await new Promise(r => setTimeout(r, 350)); } // the installed app asks right after loading whether this version works, and drops it if the answer does not come before the window is closed. Building the track keeps the page busy, so answer first
-  try { gfx = new Gfx($('gl'), cfg.lowlat); loadTrack(cfg.track); } catch (e) { $('load').textContent = 'The 3D view could not start: ' + e.message + ' Check that hardware acceleration is on.'; return; }
+  try { gfx = new Gfx($('gl'), cfg.lowlat && !APP?.uncapped); loadTrack(cfg.track); } catch (e) { $('load').textContent = 'The 3D view could not start: ' + e.message + ' Check that hardware acceleration is on.'; return; }
   $('gl').addEventListener('webglcontextlost', e => { e.preventDefault(); gfx.lost = true; pause(); UI.note('The graphics card reset. Rebuilding the picture.'); });
-  $('gl').addEventListener('webglcontextrestored', () => { try { gfx = new Gfx($('gl'), cfg.lowlat); gfx.setTrack(track); Perf.sync = null; Perf.scale = Math.max(.5, Perf.scale * .8); UI.note('Picture restored. Press Resume to fly on.'); } catch { UI.note('The picture could not be rebuilt. Restart the sim.'); } }); $('load').remove(); Input.hidAuto(); setTimeout(() => MyTracks.check(), 1200); setInterval(() => { if (mode == 'fly') Input.poll(performance.now()); }, 4); tick();
+  $('gl').addEventListener('webglcontextrestored', () => { try { gfx = new Gfx($('gl'), cfg.lowlat && !APP?.uncapped); gfx.setTrack(track); Perf.scale = Math.max(.5, Perf.scale * .8); UI.note('Picture restored. Press Resume to fly on.'); } catch { UI.note('The picture could not be rebuilt. Restart the sim.'); } }); $('load').remove(); Input.hidAuto(); setTimeout(() => MyTracks.check(), 1200); setInterval(() => { if (mode == 'fly') Input.poll(performance.now()); }, 4); tick();
 })();
 </script>
 </body></html>
