@@ -1,1 +1,37 @@
-<track packed="jZVNb6MwEIbv_RWjOW_4hqQSrtSvba-rXfVuwAQ3BKfgdMO_XxkTQnDC5mYN88z7jmcsYlnTdAMV3TKCv_a05JCKXYuwppIRDA8hQsIKXmUEQ4RKqOgfVkHOv9kiF0J2mQ3QKutikJd03QCvIHIgacF3YPsDkj0vJZR8w4BCzWgJX0or56y28OEOIBbJJ0tlo84AsaoJPCP4G-FAcBEgtAQXrodQMJrxak3w3kFIRSlqgjXL0J6ijx2qkFtRZb1Df7od6_Wy0cXskmYZq7v8Jy2l092RkLc8KW354aKWN9Zazvf0rIVcLeRdURqjUvztTb7oq-zZ21xmaqIK_ujhvkVnSheMrwtJ0Le8-Q5e-0JhV2hcx139byp-z7pWODeYQevtbHn8ywtwbSxBBwdHqe4wJ_auxSKdvrSiG4ZzUgs17TkavzfTY3v0ROJU7OuGDWXa_rHYk8ijEVGr3fCMEazVxEYmHSP3CaFk36wkKMVu-LoTvJLK7cqKTguvx--ete0g7LhMC9XQXPVESCm2CAlNNwRb1piuvdtdPxuRF9P7YtUvsjas3YfW-YsKB_-BKfNhRF5N2_412xfu483EgyNeslxOnso0-d3Ew2vqAx_bx0WK7e5P8HD3Dw"/>
+<track name="Quali copy" gate="5x5" behind="5" note="Ten five-foot gates and five flags in 60 by 30 m, built like a real qualifier.">
+  <objects>
+    <gate id="S" x="-4" y="-12" heading="90" color="red"/>
+    <gate id="A" x="12" y="-12" heading="90" color="red"/>
+    <flag id="F1" x="24" y="-6" color="red"/>
+    <ladder id="B" x="14" y="1" heading="270" color="mixed"/>
+    <flag id="F2" x="24" y="7" color="red"/>
+    <gate id="C" x="11" y="12" heading="270" color="red"/>
+    <tower id="D" x="-1" y="11" heading="270" color="mixed"/>
+    <dive id="V" x="-14" y="10" heading="270" height="3.2" color="red"/>
+    <gate id="E" x="-15" y="0" heading="180" color="red"/>
+    <flag id="F3" x="-11.5" y="-6" color="red"/>
+    <gate id="G" x="-4" y="-3" heading="90" color="mixed"/>
+    <flag id="F4" x="4.5" y="-4.5" color="red"/>
+    <gate id="H" x="-6" y="-7.6" heading="270" color="red"/>
+    <flag id="F5" x="-20" y="-9" color="red"/>
+  </objects>
+  <course>
+    <fly id="S"/>
+    <fly id="A"/>
+    <fly id="F1" side="right" heading="0"/>
+    <fly id="B" level="top"/>
+    <point x="8.6" y="1" height="1.6" heading="0" pitch="-90"/>
+    <fly id="B" level="bottom" back="yes"/>
+    <fly id="F2" side="right" heading="0"/>
+    <fly id="C"/>
+    <fly id="D"/>
+    <point x="-8" y="10.6" height="5.2" heading="275" pitch="40"/>
+    <fly id="V"/>
+    <fly id="E"/>
+    <fly id="F3" side="right" heading="90"/>
+    <fly id="G"/>
+    <fly id="F4" side="left" heading="180"/>
+    <fly id="H"/>
+    <fly id="F5" side="right" heading="180"/>
+  </course>
+</track>
