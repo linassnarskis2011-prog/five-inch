@@ -11,7 +11,7 @@ for (const f of fs.readdirSync(at('tracks')).filter(f => /\.xml$/i.test(f)).sort
   let x = fs.readFileSync(file, 'utf8'); const pk = x.match(/^\s*<track packed="([\w-]+)"\/>\s*$/);
   if (pk) try { x = zlib.inflateRawSync(Buffer.from(pk[1], 'base64url'), { maxOutputLength: 200000 }).toString('utf8'); fs.writeFileSync(file, x); } catch { console.log('left out, cannot be unpacked:', JSON.stringify(f)); continue; }
   const bare = x.replace(/^\uFEFF/, '').replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*<\?xml[^>]*\?>/, '').trim(); if (!/^<track[\s>]/.test(bare) || !/<\/track>$/.test(bare)) { console.log('left out, not a track:', JSON.stringify(f)); continue; }
-  const name = (bare.match(/^<track\b[^>]*?\sname\s*=\s*(?:"([^"]*)"|'([^']*)')/) || []).slice(1).find(v => v != null) || f, when = (f.match(/\.(\d{8}-\d{4,6})\.xml$/i) || [])[1] || '', key = name.trim().toLowerCase(), old = found.get(key);
+  const name = (bare.match(/^<track\b[^>]*?\sname\s*=\s*(?:"([^"]*)"|'([^']*)')/) || []).slice(1).find(v => v != null) || f, when = (f.match(/\.(\d{8}-\d{4,6})\.xml$/i) || [])[1] || '', key = /^m-[0-9a-f]+\.xml$/.test(f) ? f : name.trim().toLowerCase(), old = found.get(key);
   if (old && old.when > when) { fs.rmSync(file); continue; } if (old) fs.rmSync(at('tracks', old.f)); found.set(key, { f, when, x: bare }); // the same name again: the newest one counts
 }
 const list = [...found.values()].sort((a, b) => a.when < b.when ? -1 : a.when > b.when ? 1 : a.f < b.f ? -1 : 1).slice(-60).map(({ f, x }) => ({ f, x }));
