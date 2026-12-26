@@ -62,7 +62,7 @@ dl{display:flex;gap:3.5rem;margin:.75rem 0 1rem}dt{font-size:.9rem;color:var(--d
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 1rem;padding-top:.9rem}h1{font-size:2rem}#radio{order:3;width:100%}nav{gap:0;justify-content:space-between}nav button{font-size:1rem}}
 @media(max-height:560px) and (min-width:561px){header{padding:.5rem var(--pad) 0}h1{font-size:1.6rem}nav button{min-height:2.75rem;font-size:1rem}#body{padding-top:.6rem}.tracks{grid-template-columns:repeat(4,1fr)}.trk svg{height:3.75rem;margin-bottom:.25rem}.trk span{padding:.5rem 1rem .3rem}.stick{padding-top:.4rem}.stick button,.big button{min-height:2.9rem}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>6.6</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>6.7</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
 <script>
@@ -1615,9 +1615,13 @@ function readDump(txt) {
 /* open and save tracks as XML files */
 function openTrack(txt, file = '') { if (mode == 'fly') return; try { const [d, again] = MyTracks.add(txt); if (mode == 'pause') quit(); UI.result = null; loadTrack(d.id); saveAll(); UI.open.add('d-fly'); UI.show('fly'); $('trk-' + d.id)?.closest('label').scrollIntoView({ block: 'center' }); UI.note(d.name + (again ? ' is updated.' : ' is added to your tracks.')); } catch (x) { UI.note((file ? file + ': ' : '') + x.message, 15000); } }
 async function readTrack(f) { if (!f) return; if (f.size > 1e6) return UI.note('That file is too big for a track.'); openTrack(await f.text(), f.name); }
-function saveTrack() {
-  const d = TRACK_DEFS.find(t => t.id == cfg.track), x = trackToXML(d), a = document.createElement('a'), u = URL.createObjectURL(new Blob([x], { type: 'application/xml' })); a.href = u; a.download = d.name.replace(/[^\p{L}\p{N} ._-]+/gu, '').trim().replace(/\s+/g, '-') + '.xml'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
-  if (self !== top) { $('txml').innerHTML = '<p>If no file was saved, copy this text into a file that ends in .xml.</p><textarea rows="8" readonly spellcheck="false" aria-label="Track as XML"></textarea>'; const t = $('txml').lastChild; t.value = x; t.focus(); t.select(); } // a page inside another page may not be allowed to save files
+async function saveTrack() {
+  const d = TRACK_DEFS.find(t => t.id == cfg.track), x = trackToXML(d), name = (d.name.replace(/[^\p{L}\p{N} ._-]+/gu, '').trim().replace(/\s+/g, '-') || 'track') + '.xml';
+  if (self !== top) { // the copy on claude.ai: files go through its own save window
+    const D = await Promise.race([Promise.resolve(window.claude?.use?.('downloads')).catch(() => null), new Promise(r => setTimeout(r, 4000))]); if (D) try { await D.save({ filename: name, data: x }); return; } catch { /* declined, or not possible here: show the text instead */ }
+    const box = $('txml'); if (!box) return; box.innerHTML = '<p>No file was saved. You can copy this text into a file that ends in .xml.</p><textarea rows="8" readonly spellcheck="false" aria-label="Track as XML"></textarea>'; const t = box.lastChild; t.value = x; t.focus(); t.select(); return;
+  }
+  const a = document.createElement('a'), u = URL.createObjectURL(new Blob([x], { type: 'application/xml' })); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
 }
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); readTrack(e.dataTransfer?.files?.[0]); });
 $('body').addEventListener('change', e => { if (e.target.id == 'tfile') { readTrack(e.target.files[0]); e.target.value = ''; } });
@@ -1649,6 +1653,7 @@ $('t-reset').onclick = () => act('reset'); $('t-menu').onclick = pause;
 
 (async () => {
   MyTracks.load(); UI.show('fly'); try { await Promise.race([Promise.all([document.fonts.load("800 100px 'Barlow Condensed'"), document.fonts.load("700 70px 'JetBrains Mono'")]), new Promise(r => setTimeout(r, 1800))]); } catch { }
+  if (APP) { if (document.readyState != 'complete') await new Promise(r => addEventListener('load', r, { once: true })); await new Promise(r => setTimeout(r, 350)); } // the installed app asks right after loading whether this version works, and drops it if the answer does not come before the window is closed. Building the track keeps the page busy, so answer first
   try { gfx = new Gfx($('gl'), cfg.lowlat); loadTrack(cfg.track); } catch (e) { $('load').textContent = 'The 3D view could not start: ' + e.message + ' Check that hardware acceleration is on.'; return; }
   $('gl').addEventListener('webglcontextlost', e => { e.preventDefault(); gfx.lost = true; pause(); UI.note('The graphics card reset. Rebuilding the picture.'); });
   $('gl').addEventListener('webglcontextrestored', () => { try { gfx = new Gfx($('gl'), cfg.lowlat); gfx.setTrack(track); Perf.sync = null; Perf.scale = Math.max(.5, Perf.scale * .8); UI.note('Picture restored. Press Resume to fly on.'); } catch { UI.note('The picture could not be rebuilt. Restart the sim.'); } }); $('load').remove(); Input.hidAuto(); setInterval(() => { if (mode == 'fly') Input.poll(performance.now()); }, 4); tick();
