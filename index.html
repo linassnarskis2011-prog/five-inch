@@ -53,7 +53,7 @@ input[type=text]{min-height:40px;width:190px;border:1px solid var(--line);border
 @media(max-width:820px){:root{--w:100%}#stage{inset:0 0 66% 0}.fly #stage{inset:0}#menu{inset:34% 0 0 0}header{padding:12px 16px 4px}h1{font-size:26px}#radio{margin:0 16px}nav,#body{padding-inline:16px}.f{gap:0 10px}.seg span{padding:0 9px}}
 @media(max-height:560px) and (max-width:950px){:root{--w:56%}#stage{inset:0 0 0 var(--w)}.fly #stage{left:0}#menu{inset:0 auto 0 0}header{display:none}#radio{margin-top:14px;min-height:48px}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>6.0</small></h1><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>6.1</small></h1><claude-share></claude-share></header>
 <button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
@@ -1149,7 +1149,7 @@ if (!BUILDS[quadCfg.build]) { quadCfg.build = 'hq'; if (quadCfg.cam == 55 && pid
 const PROPS = { blue: [.02, .16, .42], pink: [.72, .05, .38], grey: [.16, .17, .19] };
 const saveAll = () => { Store.set('cfg', cfg); Store.set('quad', quadCfg); Store.set('rates', rates); Store.set('pids', pids); };
 const DT = 1 / 4000, TEAM = [[1, .34, .04], [.1, .42, 1], [.95, .8, .08]], fmt = t => t == null ? '--.---' : (t >= 60 ? (t / 60 | 0) + ':' + (t % 60).toFixed(3).padStart(6, '0') : t.toFixed(3));
-let gfx, track, model = quadModel(quadCfg), stats = quadStats(model), run = null, demo = null, mode = 'menu';
+let gfx, track, model = quadModel(quadCfg), stats = quadStats(model), run = null, view = null, mode = 'menu';
 const best = () => Store.get('best.' + cfg.track, null);
 
 /* ---- on-screen display: a character grid drawn inside the video, like Betaflight's ---- */
@@ -1279,12 +1279,12 @@ function camFromQuad(q, deg, tp) { // tp: seconds ahead, to cancel the display's
 }
 function lookAt(e, t) { const b = [e[0] - t[0], e[1] - t[1], e[2] - t[2]], l = Math.hypot(...b); for (let i = 0; i < 3; i++) b[i] /= l; const r = [b[2], 0, -b[0]], m = Math.hypot(...r) || 1; r[0] /= m; r[2] /= m; cam.eye = [...e]; cam.right = r; cam.back = b; cam.up = [b[1] * r[2] - b[2] * r[1], b[2] * r[0] - b[0] * r[2], b[0] * r[1] - b[1] * r[0]]; }
 
-class Demo { // the live picture behind the menu: three pilots on the chosen track
-  constructor() { this.t = 0; this.n = 0; this.last = performance.now(); const L = track.path; this.d = [0, 1, 2].map(i => { const q = new Quad({ ...model, drain: false }), p = new Pilot(track, q, { g: track.def.pace ? .72 - i * .02 : 2.1 - i * .05, v: 19 }), k = Math.round(L.pass[0] + 40 - i * 13 + L.n) % L.n, P = L.P[k], T = L.T[k]; q.reset(P[0], P[1], P[2], Math.atan2(T[0], -T[2]), .5); q.armed = true; q.seed = 5 + i; q.vx = T[0] * 9; q.vy = T[1] * 9; q.vz = T[2] * 9; p.place(k); return { q, p, color: TEAM[i], at: 0, k }; }); this.e = null; }
-  frame(now) {
-    const dt = 1 / 1500; let n = Math.min(120, Math.floor((now - this.last) / 1e3 / dt)); if (this.still && this.t > 2) n = 0; this.last = now; for (let i = 0; i < n; i++) { this.t += dt; this.n++; for (const f of this.d) { if ((this.n & 1) == 0) f.p.think(dt * 2); f.q.step(dt, f.p.sr, f.p.sp, f.p.sy, f.p.thr, 0, 0, 0); f.q.collide(track.def.pace ? [] : track.grid.near(f.q.px, f.q.pz)); } }
-    for (const f of this.d) { if (Math.abs(f.p.i - f.k) > 3) { f.k = f.p.i; f.at = this.t; } else if (this.t - f.at > 2.5) { const L = track.path, k = f.p.i, P = L.P[k], T = L.T[k]; f.q.reset(P[0], P[1], P[2], Math.atan2(T[0], -T[2]), .5); f.q.armed = true; f.q.vx = T[0] * 8; f.q.vz = T[2] * 8; f.p.place(k); f.at = this.t; } }
-    const L = track.path, a = this.d[1].q, i = this.d[2].p.i, b = L.P[(i + 3) % L.n], want = [b[0], b[1] + .5, b[2]]; this.e = this.e ? this.e.map((v, j) => v + (want[j] - v) * Math.min(1, n * dt * 7)) : want; this.g = this.g ? this.g.map((v, j) => v + ([a.px, a.py + .1, a.pz][j] - v) * Math.min(1, n * dt * 9)) : [a.px, a.py, a.pz]; lookAt(this.e, this.g);
+class View { // the still picture behind the menu: the chosen track with nobody on it, seen from above and behind the start
+  constructor() { const P = track.path.P, st = track.slots[0], n = P.length; let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], P[i][k]); hi[k] = Math.max(hi[k], P[i][k]); }
+    this.aim = [(lo[0] + hi[0]) / 2, 1.5, (lo[2] + hi[2]) / 2]; let dx = st.x - this.aim[0], dz = st.z - this.aim[2]; const l = Math.hypot(dx, dz); if (l < 3) { dx = 0; dz = 1; } else { dx /= l; dz /= l; } this.dir = [dx, dz]; this.asp = 0; }
+  frame(asp) { // as near as the shape of the window allows with the whole track in sight
+    if (Math.abs(asp - this.asp) > .01) { this.asp = asp; const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], P = track.path.P, h = (asp > 1 ? 34 : 34 * asp) * RAD, v = (asp > 1 ? 34 / asp : 34) * RAD, up = .5; for (let d = 14; d < 220; d += 2) { this.e = [this.aim[0] + this.dir[0] * d, this.aim[1] + d * up, this.aim[2] + this.dir[1] * d]; lookAt(this.e, this.aim); let ok = true; for (let i = 0; i < P.length && ok; i += 6) { const a = [P[i][0] - this.e[0], P[i][1] - this.e[1], P[i][2] - this.e[2]], z = -dot(a, cam.back); ok = z > 1 && Math.abs(Math.atan2(dot(a, cam.right), z)) < h && Math.abs(Math.atan2(dot(a, cam.up), z)) < v; } if (ok) break; } }
+    lookAt(this.e, this.aim);
   }
 }
 const APP = window.fiveinch || null; // set only in the installed app
@@ -1320,20 +1320,20 @@ function tick(ts) {
     const a = performance.now(); run.advance(beat, lead); P.tp += (cfg.predict * Math.min(17, P.iv) + lead - P.tp) * (P.tp ? .04 : 1); P.sim += (performance.now() - a - P.sim) * .05; const q = run.q; camFromQuad(run.ahead(P.tp / 1000), camAngle(), 0); drones = run.foes.map(f => { const o = f.q; o.color = f.color; o.spin = now * .05; return o; }); for (const g of [cfg.ghost && run.ghost(run.best, [.95, .97, 1]), cfg.pro && track.def.pro && run.ghost(track.def.pro, [1, .72, .08])]) if (g) drones.push(g); shadows = [[q.px, q.py - .05, q.pz], ...run.foes.map(f => [f.q.px, f.q.py - .05, f.q.pz])];
     if (cfg.glow) next = track.passes[run.next].id; { const L = track.path, n = track.passes.length, e = L.pass[run.next], s = L.pass[(run.next - 1 + n) % n], len = (e - s + L.n) % L.n; let bi = 0, bd = 1e9; for (let i = 0; i <= len; i += 4) { const p = L.P[Math.round(s + i) % L.n], d = (p[0] - q.px) ** 2 + (p[1] - q.py) ** 2 + (p[2] - q.pz) ** 2; if (d < bd) { bd = d; bi = i; } } linePos = line = Math.round(s + bi) % L.n; lineEnd = (e - line + L.n) % L.n; if (cfg.zones) zones = zonesFor(run); turn = turnArrow(run, line); if (!cfg.line) line = -1; }
     sig = clamp(Math.hypot(q.px - track.slots[0].x, q.pz - track.slots[0].z) / 260 + (q.crashed ? .5 : 0), 0, 1); Osd.size(cw, ch); drawOsd(run, `${P.fps.toFixed(0)}FPS SIM ${P.sim.toFixed(2)}MS GPU ${gfx.gpu ? gfx.gpu.toFixed(1) + 'MS' : '-'} ${gfx.w}X${gfx.h}`); osd = Osd.b; Sound.update(q, run.foes.map(f => f.q), cam.eye);
-  } else if (demo) { demo.frame(now); drones = demo.d.map(f => { f.q.color = f.color; f.q.spin = now * .05; return f.q; }); shadows = drones.map(q => [q.px, q.py - .05, q.pz]); fov = ch > cw ? 70 : 80; }
+  } else if (view) { view.frame(cw / ch); fov = 80; }
   const fpv = mode == 'fly' && run, lens = fpv ? cfg.lens / 100 : .5;
   gfx.resize(cw, ch, Math.min((cfg.size ? cfg.size / Math.min(cw, ch) : 1) * cfg.res / 100 * P.scale, Math.sqrt(13e6 / (cw * ch)), 8192 / Math.max(cw, ch)), !fpv || cfg.wide); if (gfx.T) { gfx.frame({ ...cam, fov, lens, own: fpv && PROPS[cfg.props] ? { q: cam.pose, color: PROPS[cfg.props] } : null, feed: mode == 'fly' ? cfg.feed : 0, sig, drones, shadows, next, line, lineEnd, zones, turn, time: (now / 1000) % 3600, osd, cols: Osd.cols, rows: Osd.rows, grass: GRASS[cfg.grass] }); P.sync = gfx.gl.fenceSync(gfx.gl.SYNC_GPU_COMMANDS_COMPLETE, 0); }
   UI.frame(now);
 }
 
-function loadTrack(id) { const d = TRACK_DEFS.find(t => t.id == id) || TRACK_DEFS[0]; cfg.track = d.id; track = buildScenery(buildTrack(d)); gfx.setTrack(track); run = null; demo = new Demo(); demo.still = matchMedia('(prefers-reduced-motion:reduce)').matches; }
+function loadTrack(id) { const d = TRACK_DEFS.find(t => t.id == id) || TRACK_DEFS[0]; cfg.track = d.id; track = buildScenery(buildTrack(d)); gfx.setTrack(track); run = null; view = new View(); }
 function start(race) {
   Sound.start(); Sound.volume(cfg.vol / 100); model = quadModel(quadCfg); stats = quadStats(model); Input.hover = stats.hover * 1.04; run = new Run(race); fly(); if (cfg.full && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => { }); navigator.wakeLock?.request('screen').catch(() => { });
 }
 function fly() { mode = 'fly'; UI.note(''); UI.closed = performance.now(); document.body.classList.add('fly'); document.body.classList.toggle('touch', Input.src == 'touch' || (!Input.pad() && !Input.hid && matchMedia('(pointer:coarse)').matches)); if (document.body.classList.contains('touch')) Input.touch = true; else Input.touch = null; run.simT = performance.now(); document.activeElement?.blur(); }
 function pause() { if (mode != 'fly') return; mode = 'pause'; Sound.quiet(); document.body.classList.remove('fly'); UI.show('fly'); }
 function finish(r) { if (run != r) return; const rows = [{ n: 'You', t: r.fin, b: Math.min(...r.laps), me: 1 }, ...r.foes.map((f, i) => ({ n: ['Orange', 'Blue', 'Yellow'][i], t: f.fin, b: f.laps.length ? Math.min(...f.laps) : null }))].sort((a, b) => (a.t ?? 1e9) - (b.t ?? 1e9)); UI.result = { rows, laps: r.laps, laps_n: cfg.laps }; run = null; mode = 'menu'; Sound.quiet(); document.body.classList.remove('fly'); demo = new Demo(); UI.show('fly'); }
-function quit() { run = null; mode = 'menu'; Sound.quiet(); demo = new Demo(); UI.show('fly'); }
+function quit() { run = null; mode = 'menu'; Sound.quiet(); UI.show('fly'); }
 const act = k => { if (mode != 'fly' || !run) return; if (k == 'reset') { run.back(); } else run.restart(); };
 addEventListener('action', e => act(e.detail));
 addEventListener('keydown', e => { if (e.repeat || e.target.closest?.('input,select')) return; if (e.code == 'KeyR') act('reset'); if (e.code == 'Backspace') act('restart'); if (e.code == 'KeyF') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => { }); if (e.code == 'Escape') { if (mode == 'fly') pause(); else if (mode == 'pause' && performance.now() - UI.opened > 250) fly(); } });
