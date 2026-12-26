@@ -62,7 +62,7 @@ dl{display:flex;gap:3.5rem;margin:.75rem 0 1rem}dt{font-size:.9rem;color:var(--d
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 1rem;padding-top:.9rem}h1{font-size:2rem}#radio{order:3;width:100%}nav{gap:0;justify-content:space-between}nav button{font-size:1rem}}
 @media(max-height:560px) and (min-width:561px){header{padding:.5rem var(--pad) 0}h1{font-size:1.6rem}nav button{min-height:2.75rem;font-size:1rem}#body{padding-top:.6rem}.tracks{grid-template-columns:repeat(4,1fr)}.trk svg{height:3.75rem;margin-bottom:.25rem}.trk span{padding:.5rem 1rem .3rem}.stick{padding-top:.4rem}.stick button,.big button{min-height:2.9rem}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>7.3</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>7.4</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
 <script>
@@ -75,7 +75,7 @@ const RHO = 1.225, GRAV = 9.81, RAD = Math.PI / 180;
 const SCALE = 0.85;
 const DN = 0.3, PROP_R = 0.0648, DISC_A = Math.PI * PROP_R * PROP_R;
 
-const QUAD_DEFAULTS = { build: 'champ', mass: 470, kv: 2100, cells: 6, mah: 1300, cam: 55, drain: true, wind: 0, tough: false, wash: 10, drag: 100, grav: 120 }; // gravity 120%: idling props, slowing motors and the wing effect hold a real quad up a little; with 120% the drop after a throttle cut is that of a free fall in every attitude
+const QUAD_DEFAULTS = { build: 'champ', mass: 470, kv: 2100, cells: 6, mah: 1300, cam: 55, drain: true, wind: 0, tough: false, wash: 10, drag: 100, grav: 120, inertia: 200 }; // inertia 100% is the real weight alone; more makes the quad carry its speed further and swing wider, see quadModel. gravity 120%: idling props, slowing motors and the wing effect hold a real quad up a little; with 120% the drop after a throttle cut is that of a free fall in every attitude
 /* Two measured power trains. champ: thrust left over at every speed in three laps by MinChan "MCK" Kim at the 2026 MultiGP
    Championship (flight path from his public DVR by the ghostline project, attitude solved from the same video).
    hq: 24 V bench test of a 2207 2160KV motor on a 5.1 x 2.9 HQ R29 prop, scaled to the user's own race footage. */
@@ -120,8 +120,11 @@ const BLACKBOXQ = { // its tune is the one in the blackbox, the same as the Drip
 
 /* Thrust is what is left after inflow; drag has a part from the spinning props (strong sideways) and a part from the body. */
 function quadModel(q) {
-  const m = q.mass / 1000, B = BUILDS[q.build] || BUILDS.champ, D = (q.drag ?? 100) / 100;
+  const m = q.mass / 1000, B = BUILDS[q.build] || BUILDS.champ, D = (q.drag ?? 100) / 100, K = (q.inertia ?? QUAD_DEFAULTS.inertia) / 100;
   return {
+    /* inertia K: the air takes K times longer to stop the quad and the motors sqrt(K) times longer to push it somewhere else, as if it were heavier. Gravity, the way it turns
+       around its own axes and what the scales say stay the same. ct, cd: what is left of thrust and drag. bt: a quad that has to work harder does not empty its battery sooner */
+    ct: 1 / Math.sqrt(K), cd: 1 / K, bt: K ** -.75,
     m, air: 1 / (q.scale || SCALE), wash: (q.wash ?? 10) / 100, cells: q.cells, mah: q.mah, drain: q.drain,
     Kt: 60 / (2 * Math.PI * q.kv * (B.kvk || 1)),   // N·m per amp
     Rm: B.Rm, Rd: B.Rd || 0.045,             // speed lost to load, as a resistance, ohm; and the real winding + ESC resistance, which sets how fast a motor reacts (about 14 ms)
@@ -295,13 +298,14 @@ class Quad {
     dragY += brake; this.vrs += (vr - this.vrs) * Math.min(1, dt * 30);
     /* ---- battery ---- */
     this.amps += (ib - this.amps) * Math.min(1, dt * 400);
-    if (M.drain) this.used += Math.max(0, ib) * dt / 3.6;
+    if (M.drain) this.used += Math.max(0, ib) * dt / 3.6 * M.bt;
     this.vbat = cellOCV(M.drain || M.hold == 1 ? 1 - this.used / M.mah : M.hold) * M.cells - this.amps * M.Rb;
     /* ---- rigid body ---- */
     this.dx = this.r00 * dragX + this.r01 * dragY + this.r02 * dragZ; this.dy = this.r10 * dragX + this.r11 * dragY + this.r12 * dragZ; this.dz = this.r20 * dragX + this.r21 * dragY + this.r22 * dragZ;
     if (this.pinned) { this.vx = this.vy = this.vz = this.wx = this.wy = this.wz = 0; this.it[0] = this.it[1] = this.it[2] = 0; return; }
-    const im = 1 / M.m; let pw = (lift * im / M.gp - .2) / .75; pw = pw < 0 ? 0 : pw > 1 ? 1 : pw * pw * (3 - 2 * pw); // 0: props idling, 1: carrying the quad
-    const g = M.gr + (M.gp - M.gr) * pw + (bodyUp > 0 ? bodyUp * M.glide * im * (1 - pw) : 0);
+    const im = 1 / M.m; let pw = (lift * M.ct * im / M.gp - .2) / .75; pw = pw < 0 ? 0 : pw > 1 ? 1 : pw * pw * (3 - 2 * pw); // 0: props idling, 1: carrying the quad
+    const g = M.gr + (M.gp - M.gr) * pw + (bodyUp > 0 ? bodyUp * M.glide * im * M.cd * (1 - pw) : 0);
+    fx *= M.cd; fz *= M.cd; fy = (lift - brake) * M.ct + (fy - lift + brake) * M.cd; // thrust and drag, each by its share
     this.ax = (this.r00 * fx + this.r01 * fy + this.r02 * fz) * im; this.ay = (this.r10 * fx + this.r11 * fy + this.r12 * fz) * im - g; this.az = (this.r20 * fx + this.r21 * fy + this.r22 * fz) * im;
     this.vx += this.ax * dt; this.vy += this.ay * dt; this.vz += this.az * dt;
     this.px += this.vx * dt; this.py += this.vy * dt; this.pz += this.vz * dt;
@@ -392,9 +396,9 @@ function dutyForThrust(M, T, va, vbat) { // per motor
 function quadStats(M) {
   const v0 = cellOCV(M.drain ? 1 : M.hold) * M.cells; let v = v0, s;
   for (let i = 0; i < 30; i++) { s = steadyMotor(M, 1, v, 0); v += (v0 - 4 * s.I * M.Rb - v) * 0.4; }
-  const twr = 4 * s.T / (M.m * M.gp), amps = 4 * s.I;
-  let top = 0; for (let u = 5; u < 110; u += 0.5) { let vb = v0, t; for (let i = 0; i < 12; i++) { t = steadyMotor(M, 1, vb, u); vb += (v0 - 4 * t.I * M.Rb - vb) * 0.5; } if (4 * t.T > 0.5 * RHO * M.cy * u * u + 1) top = u; }
-  return { gPerMotor: s.T / GRAV * 1000, twr, amps, rpm: s.w * 30 / Math.PI, hover: dutyForThrust(M, M.m * M.gp / 4, 0, v0), top: top / M.air * 3.6 };
+  const twr = 4 * s.T * M.ct / (M.m * M.gp), amps = 4 * s.I;
+  let top = 0; for (let u = 5; u < 110; u += 0.5) { let vb = v0, t; for (let i = 0; i < 12; i++) { t = steadyMotor(M, 1, vb, u); vb += (v0 - 4 * t.I * M.Rb - vb) * 0.5; } if (4 * t.T * M.ct > 0.5 * RHO * M.cy * u * u * M.cd + 1) top = u; }
+  return { gPerMotor: s.T / GRAV * 1000, twr, amps, rpm: s.w * 30 / Math.PI, hover: dutyForThrust(M, M.m * M.gp / 4 / M.ct, 0, v0), top: top / M.air * 3.6 };
 }
 if (typeof module !== 'undefined') module.exports = { SCALE, PID_STOCK, TUNE_DEFAULTS, DRIPPUH, MRSIMQ, BLACKBOXQ, Quad, quadModel, quadStats, BUILDS, QUAD_DEFAULTS, PID_DEFAULTS, RATE_DEFAULTS, actualRate, betaflightRate, rateOf, dutyForThrust, cellOCV, RAD, GRAV, RHO };
 </script>
@@ -749,7 +753,7 @@ class Pilot {
     const cl = Math.hypot(ex, ey, ez), m = cl > 2.5 ? 2.5 / cl : 1; ex *= m; ey *= m; ez *= m;
     const v = V.v[la], a = V.A ? 0 : V.at[la], ff = V.A ? V.A[la] : [v * v * k[0], v * v * k[1], v * v * k[2]], kp = this.kp || 55, kd = this.kd || 12, ki = 10;
     this.ix = Math.max(-6, Math.min(6, this.ix + ex * ki * dt)); this.iy = Math.max(-6, Math.min(6, this.iy + ey * ki * dt)); this.iz = Math.max(-6, Math.min(6, this.iz + ez * ki * dt));
-    const im = 1 / q.M.m;
+    const im = q.M.cd / q.M.m;
     const dk = Math.min(1, dt * (this.df || 500)); this.Dx = (this.Dx || 0) + (q.dx - (this.Dx || 0)) * dk; this.Dy = (this.Dy || 0) + (q.dy - (this.Dy || 0)) * dk; this.Dz = (this.Dz || 0) + (q.dz - (this.Dz || 0)) * dk;
     let ax = ff[0] + a * tl[0] + kp * ex + kd * (v * tl[0] - q.vx) + this.ix - this.Dx * im, ay = ff[1] + a * tl[1] + kp * ey + kd * (v * tl[1] - q.vy) + this.iy - this.Dy * im + q.M.gp, az = ff[2] + a * tl[2] + kp * ez + kd * (v * tl[2] - q.vz) + this.iz - this.Dz * im;
     this.age += dt; if (this.age < .3) { const lim = 30 + this.age * 90, hz = Math.hypot(ax, az); ay = Math.max(ay, 11); if (hz > lim) { ax *= lim / hz; az *= lim / hz; } } // lift off before leaning in
@@ -771,7 +775,7 @@ class Pilot {
     const G = (this.kg || 15) * big; Ex = Ex * G + lw[0] * 0.8; Ey = Ey * G + lw[1] * 0.8; Ez = Ez * G + lw[2] * 0.8;
     const cap = v => Math.max(-1100, Math.min(1100, v / RAD)), sm = Math.min(1, dt * 220);
     this.sr += (cap(-(q.r02 * Ex + q.r12 * Ey + q.r22 * Ez)) - this.sr) * sm; this.sp += (cap(-(q.r00 * Ex + q.r10 * Ey + q.r20 * Ez)) - this.sp) * sm; this.sy += (cap(-(q.r01 * Ex + q.r11 * Ey + q.r21 * Ez)) * 0.8 - this.sy) * sm;
-    const need = (ax * q.r01 + ay * q.r11 + az * q.r21) * q.M.m / 4, va = (q.vx * q.r01 + q.vy * q.r11 + q.vz * q.r21) * q.M.air, vh2 = Math.max(0, (v0 * q.M.air) ** 2 - va * va);
+    const need = (ax * q.r01 + ay * q.r11 + az * q.r21) * q.M.m / 4 / q.M.ct, va = (q.vx * q.r01 + q.vy * q.r11 + q.vz * q.r21) * q.M.air, vh2 = Math.max(0, (v0 * q.M.air) ** 2 - va * va);
     const thr = c < 0.1 ? 0 : dutyForThrust(q.M, Math.max(0, need) / (1 + q.M.tl * vh2 / (vh2 + 260)), va, Math.max(15, q.vbat)); this.thr += (thr - this.thr) * Math.min(1, dt * 150);
   }
 }
@@ -1292,7 +1296,7 @@ class Run {
       this.simT += DT * 1000; this.t += DT; this.n++; Input.at(this.simT + lead, this.st); this.command(sp); let thr = this.ft[1]; if (Input.src != 'radio') thr = levelOn() ? (q.pinned && thr < .53 ? 0 : clamp(Input.hover / Math.max(.4, q.r11) * (1 + ((thr - .5) * 14 - q.vy) * .32), 0, .75)) : Input.throttle(thr, true); thr *= thrMax; this.thr = thr; const low = Input.src != 'radio' || Input.map?.center || this.st[3] < .04;
       if (this.wait && low && !q.crashed) { this.wait = false; q.armed = true; if (this.phase == 'grid') { this.phase = 'count'; this.goAt = this.t + 2.2 + Math.random() * 2.2; Sound.beep(660, .12); } }
       if (this.phase == 'count' && this.t >= this.goAt) { this.phase = 'race'; this.t0 = this.t; Sound.beep(1180, .55, .34); this.say('GO', .9, 2); }
-      if (q.pinned && q.armed && this.phase != 'count') { let T = 0; for (let k = 0; k < 4; k++) T += q.om[k] ** 2; if (T * q.M.k1 > q.M.m * q.M.gp * 1.08) q.pinned = false; }
+      if (q.pinned && q.armed && this.phase != 'count') { let T = 0; for (let k = 0; k < 4; k++) T += q.om[k] ** 2; if (T * q.M.k1 * q.M.ct > q.M.m * q.M.gp * 1.08) q.pinned = false; }
       const W = quadCfg.wind; if (W) { const k = DT * 1.4; for (let c = 0; c < 3; c++) this.gust[c] += (q.rnd() * 26 - this.gust[c]) * k; }
       const x = q.px, y = q.py, z = q.pz; q.step(DT, sp[0], sp[1], sp[2], thr, W * .92 * (1 + this.gust[0]), W * .3 * this.gust[1], W * .38 * (1 + this.gust[2]));
       if (!q.pinned) {
@@ -1618,7 +1622,7 @@ ${UI.more('pid', `<table class="grid"><tr><td>${['P', 'I', 'D', ...(T ? ['D max'
 ${UI.field(UI.range('rates', 'cap', 'Throttle limit', 25, 100, 1, '%'))}`;
     },
     quad() {
-      return `${UI.field(UI.seg('quad', 'build', 'Quad', [['champ', 'Stock'], ['hq', 'Milder'], ['drip', 'Drippuh'], ['mrsim', 'MRSIM Q'], ['bbq', 'Black Box Quad']]))}${UI.field(UI.range('quad', 'cam', 'Camera angle', 0, 75, 1, '°'))}${UI.field(UI.range('quad', 'mass', 'Weight', 380, 800, 1, ' g'))}${UI.field(UI.range('quad', 'grav', 'Gravity', 100, 150, 5, '%'))}${UI.field(UI.range('quad', 'drag', 'Drag', 50, 200, 5, '%'))}<dl id="perf"></dl>
+      return `${UI.field(UI.seg('quad', 'build', 'Quad', [['champ', 'Stock'], ['hq', 'Milder'], ['drip', 'Drippuh'], ['mrsim', 'MRSIM Q'], ['bbq', 'Black Box Quad']]))}${UI.field(UI.range('quad', 'cam', 'Camera angle', 0, 75, 1, '°'))}${UI.field(UI.range('quad', 'mass', 'Weight', 380, 800, 1, ' g'))}${UI.field(UI.range('quad', 'grav', 'Gravity', 100, 150, 5, '%'))}${UI.field(UI.range('quad', 'inertia', 'Inertia', 100, 300, 10, '%'))}${UI.field(UI.range('quad', 'drag', 'Drag', 50, 200, 5, '%'))}<dl id="perf"></dl>
 ${UI.more('quad', `${UI.field(UI.range('quad', 'kv', 'Motor KV', 1500, 2800, 10, ''))}${UI.field(UI.seg('quad', 'cells', 'Battery', [[4, '4S'], [5, '5S'], [6, '6S']]))}${UI.field(UI.range('quad', 'mah', 'Capacity', 850, 2000, 50, ' mAh'))}${UI.field(UI.tog('quad', 'drain', 'Battery runs down'))}${UI.field(UI.range('quad', 'wash', 'Prop wash', 0, 60, 5, '%'))}${UI.field(UI.range('quad', 'wind', 'Wind', 0, 10, .5, ' m/s'))}${UI.field(UI.tog('quad', 'tough', 'Unbreakable frame'))}<div class="go"><button data-a="qdef">Reset the quad</button></div>`)}`;
     },
     res() {
