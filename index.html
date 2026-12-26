@@ -62,7 +62,7 @@ dl{display:flex;gap:3.5rem;margin:.75rem 0 1rem}dt{font-size:.9rem;color:var(--d
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 1rem;padding-top:.9rem}h1{font-size:2rem}#radio{order:3;width:100%}nav{gap:0;justify-content:space-between}nav button{font-size:1rem}}
 @media(max-height:560px) and (min-width:561px){header{padding:.5rem var(--pad) 0}h1{font-size:1.6rem}nav button{min-height:2.75rem;font-size:1rem}#body{padding-top:.6rem}.tracks{grid-template-columns:repeat(4,1fr)}.trk svg{height:3.75rem;margin-bottom:.25rem}.trk span{padding:.5rem 1rem .3rem}.stick{padding-top:.4rem}.stick button,.big button{min-height:2.9rem}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>6.18</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>6.19</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
 <script>
@@ -562,14 +562,13 @@ function buildTrack(def) {
           const w = 2 * e - .06, n = Math.round(w / .38); for (let i = 0; i <= n; i++) T.tie(-w / 2 + w * i / n, y + CW / 2 + .035, true);
         },
         tie(u, y, flat) { if (flat) { T.along(u - .005, u + .005, y + .01, PR + .004, INK); dr(u, y - .035, .003, .024, .003, INK, 'plain'); } else { T.up(u, y - .005, y + .005, PR + .004, INK); dr(u - Math.sign(u) * .046, y, .024, .003, .003, INK, 'plain'); } },
-        /* one gate: pipe, a banner on top and a panel down each side. ground: it stands on the grass, so the panels end above it and thin stakes go in */
+        /* one gate: pipe, a banner on top and a panel down each side. ground: it stands on the grass and the panels reach down to it */
         frame(y0, side, top, o = {}) {
-          const E = W / 2 + FO - PR, t = y0 + H + FO, g = o.ground ? .25 : 0, yb = y0 + (g || .015), h = (y0 + H - yb) / 2, posts = o.posts || [-1, 1];
+          const E = W / 2 + FO - PR, t = y0 + H + FO, g = o.ground, yb = y0 + (g ? 0 : .015), h = (y0 + H - yb) / 2, posts = o.posts || [-1, 1];
           for (const s of [-1, 1]) {
             T.cloth(s * (W / 2 + CW / 2), yb + h, CW / 2, h, side, h / CW > 2.02 ? 'sideT' : 'sideS'); T.hit(s * (W / 2 + FO / 2), (yb + t) / 2, FO / 2, (t - yb) / 2); const n = Math.round(2 * h / .36); for (let i = 0; i <= n; i++) T.tie(s * E, yb + .03 + (2 * h - .06) * i / n);
-            if (g) block(ox + c * s * E, g / 2, oz + q * s * E, .02, g / 2, .02, yw, G);
           }
-          for (const s of posts) { T.up(s * E, y0 + (g ? g - .01 : 0), t - .02); T.up(s * E, t - .055, t + .008, PR + .005, INK); if (g) { T.up(s * E, 0, g, .015, STEEL); T.up(s * E, g - .03, g, PR + .003, INK); } }
+          for (const s of posts) { T.up(s * E, y0, t - .02); T.up(s * E, t - .055, t + .008, PR + .005, INK); }
           T.along(-E, E, t - PR); T.banner(y0 + H + CW / 2, top, o.word); T.hit(0, y0 + H + FO / 2, W / 2, FO / 2); if (g) dr(0, .008, E, .006, .016, WHITE, 'plain');
         },
         /* the lower edge of a raised gate, on legs */
@@ -582,7 +581,7 @@ function buildTrack(def) {
           T.along(a, b, y1); T.along(a, b, y0); for (const u of o.posts || [a, b]) { T.up(u, 0, y1); T.up(u, y1 - .03, y1 + PR, PR + .005, INK); } T.hit(m, y, (b - a) / 2, (y1 - y0) / 2 + PR, o.deep || DP);
         },
       }; return T;
-    }, Q = plane(yaw), E = W / 2 + FO - PR, hang = (q, i, side, top, word) => { const y0 = MID[i] - H / 2; for (const s of [-1, 1]) q.leg(s * E, y0); q.sill(y0, top); q.frame(y0, side, top, { word }); }, UP = H + FO, legs = y => { for (const s of [-1, 1]) Q.leg(s * E, y); }; // UP: the upper opening of a ladder starts on the lower gate's beam
+    }, Q = plane(yaw), E = W / 2 + FO - PR, hang = (q, i, side, top, word) => { const y0 = MID[i] - H / 2; for (const s of [-1, 1]) q.leg(s * E, y0); q.sill(y0, top); q.frame(y0, side, top, { word }); if (!i) { const b = (y0 - 2 * PR - .015 - CW) / 2; q.cloth(0, b, W / 2 + CW, b, top, 'blank'); q.hit(0, b, W / 2 + FO, b); } }, UP = H + FO, legs = y => { for (const s of [-1, 1]) Q.leg(s * E, y); }; // UP: the upper opening of a ladder starts on the lower gate's beam
     const single = (y0, o) => { Q.frame(y0, mixed ? WHITE : A, A, o); st.levels.push(y0 + H / 2); }, ladder = (q, lo, lt, hi, ht, o = {}) => { q.frame(0, lo, lt, { ...o, ground: true }); q.frame(UP, hi, ht, o); };
     if (hole) {
       st.levels = kind == 'double' || (kind == 'cube' && d[4]) ? MID : [MID[0]];
