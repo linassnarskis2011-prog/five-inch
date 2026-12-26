@@ -52,7 +52,7 @@ input[type=text]{min-height:40px;width:190px;border:1px solid var(--line);border
 @media(max-width:820px){:root{--w:100%}#stage{inset:0 0 66% 0}.fly #stage{inset:0}#menu{inset:34% 0 0 0}header{padding:12px 16px 4px}h1{font-size:26px}#radio{margin:0 16px}nav,#body{padding-inline:16px}.f{gap:0 10px}.seg span{padding:0 9px}}
 @media(max-height:560px) and (max-width:950px){:root{--w:56%}#stage{inset:0 0 0 var(--w)}.fly #stage{left:0}#menu{inset:0 auto 0 0}header{display:none}#radio{margin-top:14px;min-height:48px}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>5.4</small></h1><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>5.5</small></h1><claude-share></claude-share></header>
 <button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
@@ -1391,13 +1391,13 @@ ${UI.more('video', `${UI.field(UI.range('cfg', 'fov', 'Field of view', 90, 150, 
     if ($('rstat') && now - (this.rs || 0) > 500) { this.rs = now; $('rstat').textContent = Input.rate > 1 ? `${Math.round(Input.rate)} stick updates a second` : 'Connected. Move the sticks to measure the update rate.'; }
   },
 };
-/* The Drippuh is a whole setup: quad, camera, rates and PIDs. It and the pilot's own setup are kept apart, so switching back brings everything back. */
+/* The Drippuh is a whole setup: quad, camera and PIDs. It and the pilot's own setup are kept apart, so switching back brings everything back. The rates belong to the pilot, not to a quad: one set for all of them. */
 function pickQuad(v) {
   const was = quadCfg.build == 'drip', to = v == 'drip', put = (a, b) => { for (const k in a) delete a[k]; Object.assign(a, structuredClone(b)); };
   if (was != to) {
-    Store.set('setup.' + (was ? 'drip' : 'own'), { quad: quadCfg, rates, pids }); const s = Store.get('setup.' + (to ? 'drip' : 'own'), null) || (to ? DRIPPUH : { quad: { ...QUAD_DEFAULTS, cam: quadCfg.cam }, rates: { ...rates }, pids: PID_DEFAULTS });
-    put(quadCfg, { ...QUAD_DEFAULTS, ...s.quad }); put(rates, { ...RATE_DEFAULTS, ...s.rates }); put(pids, { ...PID_DEFAULTS, ...s.pids });
-    UI.note(to ? 'Drippuh, with its own camera angle, rates and PIDs. Your other setup is kept.' : 'Back to your own camera angle, rates and PIDs.');
+    Store.set('setup.' + (was ? 'drip' : 'own'), { quad: quadCfg, pids }); const s = Store.get('setup.' + (to ? 'drip' : 'own'), null) || (to ? DRIPPUH : { quad: { ...QUAD_DEFAULTS, cam: quadCfg.cam }, pids: PID_DEFAULTS });
+    put(quadCfg, { ...QUAD_DEFAULTS, ...s.quad }); put(pids, { ...PID_DEFAULTS, ...s.pids });
+    UI.note(to ? 'Drippuh, with its own camera angle and PIDs. Your rates stay the same.' : 'Back to your own camera angle and PIDs. Your rates stay the same.');
   }
   if (quadCfg.build != v) Object.assign(quadCfg, BUILDS[v].set, { build: v }); model = quadModel(quadCfg); if (run) run.q.setup(model, pids); UI.perf(); Input.hover = stats.hover * 1.04; saveAll();
 }
