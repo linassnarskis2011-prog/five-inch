@@ -20,7 +20,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visi
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-#stage{position:fixed;inset:0;background:#7f9a62;visibility:hidden}.fly #stage{visibility:visible;cursor:none}#gl{display:block;width:100%;height:100%}
+#stage{position:fixed;inset:0;background:#7f9a62;visibility:hidden}.fly #stage{visibility:visible;cursor:none}.fly.mouse #stage{cursor:default}#gl{display:block;width:100%;height:100%}
 #load{position:fixed;inset:0;z-index:4;margin:0;padding:2rem;display:grid;place-content:center;justify-items:center;background:#fff;font-size:1.25rem;font-weight:500;text-align:center}
 .pad,.tb{display:none}.touch.fly .pad{display:grid;place-items:center;position:fixed;bottom:18px;width:150px;height:150px;border-radius:50%;border:2px solid #fff9;background:#0002;touch-action:none}.pad i{width:58px;height:58px;border-radius:50%;background:#fffc;pointer-events:none}#tl{left:18px}#tr{right:18px}
 .touch.fly .tb{display:flex;gap:8px;position:fixed;bottom:18px;left:50%;transform:translateX(-50%)}@media(orientation:portrait){.touch.fly .tb{bottom:184px}}.tb button{min-height:44px;padding:0 14px;border:0;border-radius:6px;background:#fffd;font-weight:600}
@@ -62,7 +62,7 @@ dl{display:flex;gap:3.5rem;margin:.75rem 0 1rem}dt{font-size:.9rem;color:var(--d
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 1rem;padding-top:.9rem}h1{font-size:2rem}#radio{order:3;width:100%}nav{gap:0;justify-content:space-between}nav button{font-size:1rem}}
 @media(max-height:560px) and (min-width:561px){header{padding:.5rem var(--pad) 0}h1{font-size:1.6rem}nav button{min-height:2.75rem;font-size:1rem}#body{padding-top:.6rem}.tracks{grid-template-columns:repeat(4,1fr)}.trk svg{height:3.75rem;margin-bottom:.25rem}.trk span{padding:.5rem 1rem .3rem}.stick{padding-top:.4rem}.stick button,.big button{min-height:2.9rem}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>7.2</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>7.5</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
 <script>
@@ -75,7 +75,7 @@ const RHO = 1.225, GRAV = 9.81, RAD = Math.PI / 180;
 const SCALE = 0.85;
 const DN = 0.3, PROP_R = 0.0648, DISC_A = Math.PI * PROP_R * PROP_R;
 
-const QUAD_DEFAULTS = { build: 'champ', mass: 470, kv: 2100, cells: 6, mah: 1300, cam: 55, drain: true, wind: 0, tough: false, wash: 10, drag: 100, grav: 120 }; // gravity 120%: idling props, slowing motors and the wing effect hold a real quad up a little; with 120% the drop after a throttle cut is that of a free fall in every attitude
+const QUAD_DEFAULTS = { build: 'champ', mass: 470, kv: 2100, cells: 6, mah: 1300, cam: 55, drain: true, wind: 0, tough: false, wash: 10, drag: 100, grav: 120, inertia: 170 }; // inertia 100% is the real weight alone; more makes the quad fly like a heavier one, see quadModel. gravity 120%: idling props, slowing motors and the wing effect hold a real quad up a little; with 120% the drop after a throttle cut is that of a free fall in every attitude
 /* Two measured power trains. champ: thrust left over at every speed in three laps by MinChan "MCK" Kim at the 2026 MultiGP
    Championship (flight path from his public DVR by the ghostline project, attitude solved from the same video).
    hq: 24 V bench test of a 2207 2160KV motor on a 5.1 x 2.9 HQ R29 prop, scaled to the user's own race footage. */
@@ -120,9 +120,12 @@ const BLACKBOXQ = { // its tune is the one in the blackbox, the same as the Drip
 
 /* Thrust is what is left after inflow; drag has a part from the spinning props (strong sideways) and a part from the body. */
 function quadModel(q) {
-  const m = q.mass / 1000, B = BUILDS[q.build] || BUILDS.champ, D = (q.drag ?? 100) / 100;
+  const m = q.mass / 1000, B = BUILDS[q.build] || BUILDS.champ, D = (q.drag ?? 100) / 100, K = (q.inertia ?? QUAD_DEFAULTS.inertia) / 100;
   return {
-    m, air: 1 / (q.scale || SCALE), wash: (q.wash ?? 10) / 100, cells: q.cells, mah: q.mah, drain: q.drain,
+    /* inertia K: the quad flies like one that is K times heavier. It speeds up, slows down and changes direction that much later, needs more throttle to hover, and falls just as fast.
+       It still turns around its own axes as quickly as the real one. bt: working harder does not empty its battery sooner */
+    bt: K ** -1.25,
+    m: m * K, air: 1 / (q.scale || SCALE), wash: (q.wash ?? 10) / 100, cells: q.cells, mah: q.mah, drain: q.drain,
     Kt: 60 / (2 * Math.PI * q.kv * (B.kvk || 1)),   // N·m per amp
     Rm: B.Rm, Rd: B.Rd || 0.045,             // speed lost to load, as a resistance, ohm; and the real winding + ESC resistance, which sets how fast a motor reacts (about 14 ms)
     Rb: B.Rb * q.cells * Math.sqrt(1600 / q.mah), // pack resistance, ohm
@@ -295,7 +298,7 @@ class Quad {
     dragY += brake; this.vrs += (vr - this.vrs) * Math.min(1, dt * 30);
     /* ---- battery ---- */
     this.amps += (ib - this.amps) * Math.min(1, dt * 400);
-    if (M.drain) this.used += Math.max(0, ib) * dt / 3.6;
+    if (M.drain) this.used += Math.max(0, ib) * dt / 3.6 * M.bt;
     this.vbat = cellOCV(M.drain || M.hold == 1 ? 1 - this.used / M.mah : M.hold) * M.cells - this.amps * M.Rb;
     /* ---- rigid body ---- */
     this.dx = this.r00 * dragX + this.r01 * dragY + this.r02 * dragZ; this.dy = this.r10 * dragX + this.r11 * dragY + this.r12 * dragZ; this.dz = this.r20 * dragX + this.r21 * dragY + this.r22 * dragZ;
@@ -1243,6 +1246,7 @@ if (Store.get('ver', 0) < 10) { if (cfg.fov == 132 && cfg.lens == 100) { cfg.fov
 if (Store.get('ver', 0) < 13) { try { localStorage.removeItem('fiveinch.best.butter'); } catch { } Store.set('ver', 13); } // the Flyingbutter track got gates of 50 cm
 if (Store.get('ver', 0) < 16) { try { localStorage.removeItem('fiveinch.best.mail-321af26c7b07'); } catch { } Store.set('ver', 16); } // Seskines vasara 2 got other gates, 15% smaller than in the file
 if (Store.get('ver', 0) < 17) { try { for (const k of Object.keys(localStorage)) if (k.startsWith('fiveinch.best.')) { const v = localStorage.getItem(k); localStorage.removeItem(k); if (v && v != 'null') localStorage.setItem(k.replace('.best.', '.best100.'), v); } } catch { } Store.set('ver', 17); } // 7.0: the whole sim at 85%. Old best times are put aside
+if (Store.get('ver', 0) < 18) { quadCfg.inertia = QUAD_DEFAULTS.inertia; if (Store.get('quad', null)) Store.set('quad', quadCfg); for (const b of ['own', 'drip', 'mrsim', 'bbq']) { const u = Store.get('setup.' + b, null); if (u?.quad) { u.quad.inertia = QUAD_DEFAULTS.inertia; Store.set('setup.' + b, u); } } Store.set('ver', 18); } // 7.5: inertia now means a heavier quad; the number of 7.4 meant something else
 if (!BUILDS[quadCfg.build]) { quadCfg.build = 'hq'; if (quadCfg.cam == 55 && pids.t && pids.rp == DRIPPUH.pids.rp) quadCfg.cam = 60; Store.set('quad', quadCfg); } // the VelociDrone-style quad of 2.8 and 2.9 is gone: back to the Drippuh
 const PROPS = { blue: [.02, .16, .42], pink: [.72, .05, .38], grey: [.16, .17, .19] };
 const saveAll = () => { Store.set('cfg', cfg); Store.set('quad', quadCfg); Store.set('rates', rates); Store.set('pids', pids); };
@@ -1421,7 +1425,13 @@ function loadTrack(id) { const d = TRACK_DEFS.find(t => t.id == id) || TRACK_DEF
 function start(race) {
   Sound.start(); Sound.volume(cfg.vol / 100); model = quadModel(quadCfg); stats = quadStats(model); Input.hover = stats.hover * 1.04; run = new Run(race); fly(); if (cfg.full && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => { }); navigator.wakeLock?.request('screen').catch(() => { });
 }
-function fly() { mode = 'fly'; Perf.hold = performance.now() + 1500; gfx.gpu = 0; UI.note(''); UI.closed = performance.now(); document.body.classList.add('fly'); document.body.classList.toggle('touch', Input.src == 'touch' || (!Input.pad() && !Input.hid && matchMedia('(pointer:coarse)').matches)); if (document.body.classList.contains('touch')) Input.touch = true; else Input.touch = null; run.simT = performance.now(); document.activeElement?.blur(); }
+/* the mouse pointer while flying: there as soon as you move the mouse, gone when it has been still for 3 seconds. The browser also reports moves of a mouse that stands still, so only a changed place counts */
+const Mouse = { x: 0, y: 0, t: 0, hide() { clearTimeout(Mouse.t); document.body.classList.remove('mouse'); } };
+addEventListener('pointermove', e => {
+  if (e.pointerType == 'touch') return; const c = document.body.classList, d = Math.hypot(e.screenX - Mouse.x, e.screenY - Mouse.y), on = c.contains('mouse'); if (mode == 'fly' && d < (on ? 1 : 3)) return; Mouse.x = e.screenX; Mouse.y = e.screenY;
+  if (mode != 'fly') return; if (!on) c.add('mouse'); clearTimeout(Mouse.t); Mouse.t = setTimeout(Mouse.hide, 3000);
+}, { passive: true });
+function fly() { mode = 'fly'; Mouse.hide(); Perf.hold = performance.now() + 1500; gfx.gpu = 0; UI.note(''); UI.closed = performance.now(); document.body.classList.add('fly'); document.body.classList.toggle('touch', Input.src == 'touch' || (!Input.pad() && !Input.hid && matchMedia('(pointer:coarse)').matches)); if (document.body.classList.contains('touch')) Input.touch = true; else Input.touch = null; run.simT = performance.now(); document.activeElement?.blur(); }
 function pause() { if (mode != 'fly') return; mode = 'pause'; Sound.quiet(); document.body.classList.remove('fly'); UI.show('fly'); }
 function finish(r) { if (run != r) return; const rows = [{ n: 'You', t: r.fin, b: Math.min(...r.laps), me: 1 }, ...r.foes.map((f, i) => ({ n: ['Orange', 'Blue', 'Yellow'][i], t: f.fin, b: f.laps.length ? Math.min(...f.laps) : null }))].sort((a, b) => (a.t ?? 1e9) - (b.t ?? 1e9)); UI.result = { rows, laps: r.laps, laps_n: cfg.laps }; run = null; mode = 'menu'; Sound.quiet(); document.body.classList.remove('fly'); UI.show('fly'); }
 function quit() { run = null; mode = 'menu'; Sound.quiet(); UI.show('fly'); }
@@ -1612,7 +1622,7 @@ ${UI.more('pid', `<table class="grid"><tr><td>${['P', 'I', 'D', ...(T ? ['D max'
 ${UI.field(UI.range('rates', 'cap', 'Throttle limit', 25, 100, 1, '%'))}`;
     },
     quad() {
-      return `${UI.field(UI.seg('quad', 'build', 'Quad', [['champ', 'Stock'], ['hq', 'Milder'], ['drip', 'Drippuh'], ['mrsim', 'MRSIM Q'], ['bbq', 'Black Box Quad']]))}${UI.field(UI.range('quad', 'cam', 'Camera angle', 0, 75, 1, '°'))}${UI.field(UI.range('quad', 'mass', 'Weight', 380, 800, 1, ' g'))}${UI.field(UI.range('quad', 'grav', 'Gravity', 100, 150, 5, '%'))}${UI.field(UI.range('quad', 'drag', 'Drag', 50, 200, 5, '%'))}<dl id="perf"></dl>
+      return `${UI.field(UI.seg('quad', 'build', 'Quad', [['champ', 'Stock'], ['hq', 'Milder'], ['drip', 'Drippuh'], ['mrsim', 'MRSIM Q'], ['bbq', 'Black Box Quad']]))}${UI.field(UI.range('quad', 'cam', 'Camera angle', 0, 75, 1, '°'))}${UI.field(UI.range('quad', 'mass', 'Weight', 380, 800, 1, ' g'))}${UI.field(UI.range('quad', 'grav', 'Gravity', 100, 150, 5, '%'))}${UI.field(UI.range('quad', 'inertia', 'Inertia', 100, 300, 10, '%'))}${UI.field(UI.range('quad', 'drag', 'Drag', 50, 200, 5, '%'))}<dl id="perf"></dl>
 ${UI.more('quad', `${UI.field(UI.range('quad', 'kv', 'Motor KV', 1500, 2800, 10, ''))}${UI.field(UI.seg('quad', 'cells', 'Battery', [[4, '4S'], [5, '5S'], [6, '6S']]))}${UI.field(UI.range('quad', 'mah', 'Capacity', 850, 2000, 50, ' mAh'))}${UI.field(UI.tog('quad', 'drain', 'Battery runs down'))}${UI.field(UI.range('quad', 'wash', 'Prop wash', 0, 60, 5, '%'))}${UI.field(UI.range('quad', 'wind', 'Wind', 0, 10, .5, ' m/s'))}${UI.field(UI.tog('quad', 'tough', 'Unbreakable frame'))}<div class="go"><button data-a="qdef">Reset the quad</button></div>`)}`;
     },
     res() {
