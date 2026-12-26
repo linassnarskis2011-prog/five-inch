@@ -62,7 +62,7 @@ dl{display:flex;gap:3.5rem;margin:.75rem 0 1rem}dt{font-size:.9rem;color:var(--d
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 1rem;padding-top:.9rem}h1{font-size:2rem}#radio{order:3;width:100%}nav{gap:0;justify-content:space-between}nav button{font-size:1rem}}
 @media(max-height:560px) and (min-width:561px){header{padding:.5rem var(--pad) 0}h1{font-size:1.6rem}nav button{min-height:2.75rem;font-size:1rem}#body{padding-top:.6rem}.tracks{grid-template-columns:repeat(4,1fr)}.trk svg{height:3.75rem;margin-bottom:.25rem}.trk span{padding:.5rem 1rem .3rem}.stick{padding-top:.4rem}.stick button,.big button{min-height:2.9rem}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>6.16</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>6.17</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
 <script>
@@ -784,7 +784,7 @@ const GLSL = `#version 300 es
 precision highp float;precision highp int;precision highp sampler2DShadow;
 uniform mat4 uVP,uSM;uniform mat3 uCamR;uniform vec4 uLens;uniform vec3 uCam;uniform float uT;uniform sampler2DShadow uShadow;uniform sampler2D uNoise,uWear;uniform vec4 uField;
 /* camera lens: image radius = tan(k*angle)/k. uLens = scale x, scale y, k */
-vec4 proj(vec3 w){vec3 c=(w-uCam)*uCamR;float d=length(c)+1e-6,q=length(c.xy)+1e-7,t=atan(q,-c.z);vec2 p=c.xy/q*tan(uLens.z*min(t,2.25))/uLens.z*uLens.xy;
+vec4 proj(vec3 w){vec3 c=(w-uCam)*uCamR;float d=length(c)+1e-6,q=length(c.xy)+1e-7,t=atan(q,-c.z);vec2 p=c.xy/q*tan(min(uLens.z*min(t,2.25),1.507))/uLens.z*uLens.xy;
  if(t>2.25)return vec4(p*d,-2.*d,d);const float n=.012,f=1600.;return vec4(p*d,(f+n)/(f-n)*d-2.*f*n/(f-n),d);} // well behind the camera: cut off, still far outside the picture
 const vec3 SUN=normalize(vec3(.55,.58,.40));const vec3 SUNC=vec3(1.,.90,.74)*3.2;
 float shade(vec3 p){vec3 s=(uSM*vec4(p,1.)).xyz*.5+.5;if(any(lessThan(s,vec3(0.)))||any(greaterThan(s,vec3(1.))))return 1.;s.z-=.0011;float e=.00028;
