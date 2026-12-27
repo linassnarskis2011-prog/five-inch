@@ -62,7 +62,7 @@ dl{display:flex;gap:3.5rem;margin:.75rem 0 1rem}dt{font-size:.9rem;color:var(--d
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 1rem;padding-top:.9rem}h1{font-size:2rem}#radio{order:3;width:100%}nav{gap:0;justify-content:space-between}nav button{font-size:1rem}}
 @media(max-height:560px) and (min-width:561px){header{padding:.5rem var(--pad) 0}h1{font-size:1.6rem}nav button{min-height:2.75rem;font-size:1rem}#body{padding-top:.6rem}.tracks{grid-template-columns:repeat(4,1fr)}.trk svg{height:3.75rem;margin-bottom:.25rem}.trk span{padding:.5rem 1rem .3rem}.stick{padding-top:.4rem}.stick button,.big button{min-height:2.9rem}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>8.0</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>8.1</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
 <script>
@@ -1675,11 +1675,16 @@ function trackFromXML(txt) {
 const pack = async t => { const z = new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); let b = ''; for (const c of z) b += String.fromCharCode(c); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 async function unpack(z) { try { const b = atob(String(z).replace(/-/g, '+').replace(/_/g, '/')), R = new Blob([Uint8Array.from(b, c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), D = new TextDecoder(); let t = ''; for (;;) { const { done, value } = await R.read(); if (done) return t + D.decode(); t += D.decode(value, { stream: true }); if (t.length > 200000) return null; } } catch { return null; } }
 
+/* The mailbox takes 8 KB a letter, so a big track travels in parts: part_<which share>_<number>_<how many>_<its piece>. They count only when all are there. The first part's id is the track's */
+const PART = /^part_([0-9a-f]{8})_(\d)_(\d)_([\w-]+)$/, gather = L => {
+  const out = [], G = new Map(); for (const m of L) { if (!/^[0-9a-f]{6,40}$/.test(m?.id)) continue; const p = String(m.z).match(PART); if (!p) { out.push({ id: m.id, z: m.z, ids: [m.id] }); continue; } const k = p[1] + p[3]; let g = G.get(k); if (!g) { G.set(k, g = { n: +p[3], got: [], all: [] }); out.push(g); } g.got[+p[2]] = { id: m.id, z: p[4] }; g.all.push(m.id); }
+  const whole = [], loose = []; for (const g of out) { if (g.id) { whole.push(g); continue; } const a = Array.from({ length: g.n }, (_, i) => g.got[i + 1]); if (a.every(Boolean)) whole.push({ id: a[0].id, z: a.map(x => x.z).join(''), ids: g.all }); else loose.push(...g.all); } return { whole, loose };
+};
 const MyTracks = {
   /* Everyone's tracks come with the sim (put in on GitHub) and, in the newest app, straight from the mailbox. What the mailbox said last is kept, so they are there without internet too */
   load() {
-    const same = d => trackToXML({ ...d, note: '' }, 1), all = new Map(), box = this.live() && Store.get('mail', null), src = [...SHARED.map(({ f, x }) => ({ f: String(f), x, id: (String(f).match(/^m-([0-9a-f]+)\.xml$/) || [])[1] })).filter(s => !(s.id && box)), ...(box || []).map(m => ({ f: `m-${m.id}.xml`, x: m.x, id: m.id }))];
-    for (const { f, x, id } of src) try { const d = trackFromXML(resized(id, x)); Object.assign(d, { id: id ? 'mail-' + id : d.id.replace(/^my-/, 'all-'), own: false, shared: f, mail: id }); this.put(d); all.set(same(RESIZED[id] ? trackFromXML(x) : d), d); } catch { /* one bad file must not stop the others */ }
+    const same = d => trackToXML({ ...d, note: '' }, 1), all = new Map(), box = this.live() && Store.get('mail', null), src = [...SHARED.map(({ f, x }) => ({ f: String(f), x, id: (String(f).match(/^m-([0-9a-f]+)\.xml$/) || [])[1] })).filter(s => !(s.id && box)), ...(box || []).map(m => ({ f: `m-${m.id}.xml`, x: m.x, id: m.id, ids: m.ids }))];
+    for (const { f, x, id, ids } of src) try { const d = trackFromXML(resized(id, x)); Object.assign(d, { id: id ? 'mail-' + id : d.id.replace(/^my-/, 'all-'), own: false, shared: f, mail: id, letters: ids }); this.put(d); all.set(same(RESIZED[id] ? trackFromXML(x) : d), d); } catch { /* one bad file must not stop the others */ }
     for (const x of Store.get('tracks', [])) try { // a track of your own that everyone has by now is shown once, and keeps its best time
       const d = trackFromXML(x), s = all.get(same(d)); if (!s) { this.put(d); continue; } const b = RESIZED[s.mail] ? null : Store.get('best.' + d.id, null), o = Store.get('best.' + s.id, null); if (b && (!o || b.t < o.t)) Store.set('best.' + s.id, b); if (cfg.track == d.id) cfg.track = s.id;
     } catch { /* left in the store: a later version may read it */ }
@@ -1688,13 +1693,22 @@ const MyTracks = {
   /* talk to the mailbox. Returns the answer, or throws an Error that tells the pilot what is wrong */
   async post(o) {
     const j = await APP.mail(MAILBOX, o ? JSON.stringify({ ...o, key: this.key() }) : null); if (!j?.ok) throw new Error({ offline: 'No internet, or the track mailbox does not answer. Try again in a moment.', busy: 'Someone else is sharing a track right now. Try again in a moment.', big: 'This track is too big to share.', often: 'Too many tracks were shared in the last hour. Try again later.', full: 'The track mailbox is full. The owner has to remove a track first.', notyours: 'Only the one who shared this track, or the owner, can remove it.' }[j?.error] || 'The track mailbox did not understand that.');
-    const L = []; for (const m of Array.isArray(j.tracks) ? j.tracks.slice(-100) : []) if (/^[0-9a-f]{6,40}$/.test(m.id)) { const x = await unpack(m.z); if (x) L.push({ id: m.id, x }); } const was = JSON.stringify(Store.get('mail', null)); Store.set('mail', L); return { id: j.id, changed: was != JSON.stringify(L) };
+    const { whole, loose } = gather(Array.isArray(j.tracks) ? j.tracks.slice(-100) : []), L = []; for (const m of whole) { const x = await unpack(m.z); if (x) L.push({ id: m.id, x, ...(m.ids.length > 1 ? { ids: m.ids } : {}) }); } const was = JSON.stringify(Store.get('mail', null)); Store.set('mail', L); return { id: j.id, loose, changed: was != JSON.stringify(L) };
   },
   key() { let k = Store.get('sharekey', ''); if (!k) { k = [...crypto.getRandomValues(new Uint8Array(24))].map(v => v.toString(16).padStart(2, '0')).join(''); Store.set('sharekey', k); } return k; },
   /* put the tracks into the menu again, keeping the chosen one */
   again(id) { const was = TRACK_DEFS.find(t => t.id == cfg.track), xml = was && trackToXML({ ...was, note: '' }, 1); for (let i = TRACK_DEFS.length; i--;) if (TRACK_DEFS[i].own || TRACK_DEFS[i].shared) { delete UI.maps[TRACK_DEFS[i].id]; TRACK_DEFS.splice(i, 1); } this.load(); const d = TRACK_DEFS.find(t => t.id == (id || cfg.track)) || TRACK_DEFS.find(t => (t.own || t.shared) && trackToXML({ ...t, note: '' }, 1) == xml) || TRACK_DEFS[0]; if (d.id != was?.id || id) loadTrack(d.id); saveAll(); if (UI.tab == 'fly') UI.redraw(); },
-  async share(d) { const z = await pack(trackToXML(d, 1)); if (z.length > 8400) throw new Error('This track is too big to share.'); const r = await this.post({ do: 'add', name: d.name, z }); Store.set('mine', [...Store.get('mine', []), r.id].slice(-200)); this.again('mail-' + r.id); },
-  async unshare(d) { await this.post({ do: 'remove', id: d.mail, owner: cfg.owner || '' }); this.again(); },
+  /* say: tells how far it is. If one part does not get through, the others are taken back */
+  async share(d, say = () => { }) {
+    const x = trackToXML(d, 1), z = await pack(x), P = 8300, n = Math.ceil(z.length / P), big = () => { throw new Error('This track is too big to share. Take out some of the trees and other scenery, or the racing line.'); }; if (x.length > 195000 || n > 9) big();
+    const name = d.name.trim().toLowerCase(), mine = Store.get('mine', []), old = TRACK_DEFS.filter(t => t.mail && mine.includes(t.mail) && t.name.trim().toLowerCase() == name), ids = [], keep = r => { ids.push(r.id); lost = r.loose; Store.set('mine', [...Store.get('mine', []), r.id].slice(-300)); }; let lost = [];
+    if (n < 2) keep(await this.post({ do: 'add', name: d.name, z })); else {
+      const who = [...crypto.getRandomValues(new Uint8Array(4))].map(v => v.toString(16).padStart(2, '0')).join(''); try { for (let i = 0; i < n; i++) { say(i + 1, n); keep(await this.post({ do: 'add', name: `${d.name.slice(0, 8)} ${who} ${i + 1}/${n}`, z: `part_${who}_${i + 1}_${n}_${z.slice(i * P, i * P + P)}` })); } } catch (e) { for (const id of ids) try { await this.post({ do: 'remove', id }); } catch { break; } throw e; }
+    }
+    for (const id of [...old.flatMap(t => t.letters || [t.mail]), ...lost.filter(i => mine.includes(i))]) if (!ids.includes(id)) try { await this.post({ do: 'remove', id }); } catch { /* gone already, or it stays beside the new one */ } // the same name again: the new one takes its place. And parts of yours that never became whole
+    this.again('mail-' + ids[0]);
+  },
+  async unshare(d) { for (const id of (d.letters || [d.mail]).slice().reverse()) await this.post({ do: 'remove', id, owner: cfg.owner || '' }); this.again(); },
   /* at the start: see what is new. Never while someone is flying */
   async check() { if (!this.live()) return; try { const r = await this.post(null); if (!r.changed) return; while (mode != 'menu') await new Promise(r => setTimeout(r, 1500)); this.again(); } catch { /* no internet: the tracks from last time stay */ } },
   /* a saved copy of a track with a recorded lap, gates untouched: the lap still fits, so ghost and opponents come back too */
@@ -1852,7 +1866,7 @@ async function readTracks(L) { // adds them all, then shows the last one
 }
 async function shareTrack(btn) {
   const d = UI.mine(); if (!d) return;
-  if (MyTracks.live()) { btn.disabled = true; btn.textContent = 'Sharing…'; try { await MyTracks.share(d); UI.note(d.name + ' is shared. Everyone gets it when they restart the sim.', 9000); } catch (x) { UI.note(x.message, 12000); btn.disabled = false; btn.textContent = 'Share with everyone'; } return; }
+  if (MyTracks.live()) { btn.disabled = true; btn.textContent = 'Sharing…'; try { await MyTracks.share(d, (i, n) => { btn.textContent = `Sharing… ${i} of ${n}`; }); UI.note(d.name + ' is shared. Everyone gets it when they restart the sim.', 9000); } catch (x) { UI.note(x.message, 12000); btn.disabled = false; btn.textContent = 'Share with everyone'; } return; }
   if (MAILBOX) { UI.share = { id: d.id, old: true }; return UI.redraw(); }
   const S = await MyTracks.shareURL(d); try { await navigator.clipboard.writeText(S.text); } catch { /* the page is filled in anyway */ } Store.set('sharer', 1); UI.share = { id: d.id, ...S }; window.open(S.url, '_blank', 'noopener'); UI.redraw();
 }
