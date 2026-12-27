@@ -1,8 +1,8 @@
 {
- "version": "8.4.0",
+ "version": "8.5.0",
  "shell": 1,
- "file": "five-inch-8.4.0.html",
- "size": 701164,
- "sha256": "123f581df88647e393f3884eb23599e06b95878c804938efec3a2d036050e2d7",
- "key": "450ad2f45523d711385800ead4c50bda1e17f3ed54158e1b79d92301e36f5855"
+ "file": "five-inch-8.5.0.html",
+ "size": 701932,
+ "sha256": "1bf0b53e1283e4c07db38aeb7d72d1cc50f2fb28c077aabbcd63199efe275666",
+ "key": "af7afd4de630651ff1513c330abd113aecb41bb474bc70e3b537fc43081fed81"
 }
