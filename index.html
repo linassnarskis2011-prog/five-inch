@@ -62,7 +62,7 @@ dl{display:flex;gap:3.5rem;margin:.75rem 0 1rem}dt{font-size:.9rem;color:var(--d
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 1rem;padding-top:.9rem}h1{font-size:2rem}#radio{order:3;width:100%}nav{gap:0;justify-content:space-between}nav button{font-size:1rem}}
 @media(max-height:560px) and (min-width:561px){header{padding:.5rem var(--pad) 0}h1{font-size:1.6rem}nav button{min-height:2.75rem;font-size:1rem}#body{padding-top:.6rem}.tracks{grid-template-columns:repeat(4,1fr)}.trk svg{height:3.75rem;margin-bottom:.25rem}.trk span{padding:.5rem 1rem .3rem}.stick{padding-top:.4rem}.stick button,.big button{min-height:2.9rem}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>7.9.1</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>8.0</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
 <script>
@@ -370,7 +370,7 @@ class Quad {
         if (R.py + by < 0) R.contact(R.r00 * BX - R.r01 * 0.05 + R.r02 * BZ, by, R.r20 * BX - R.r21 * 0.05 + R.r22 * BZ, 0, 1, 0, -R.py - by);
       }
       for (let k = 0; k < near.length; k++) {
-        const b = near[k], dx = R.px + ox - b.x, dy = R.py + oy - b.y, dz = R.pz + oz - b.z;
+        const b = near[k]; if (b.off) continue; const dx = R.px + ox - b.x, dy = R.py + oy - b.y, dz = R.pz + oz - b.z;
         if (b.r) { const d = Math.sqrt(dx * dx + dy * dy + dz * dz), s = b.r + rad; if (d < s && d > 1e-6) R.contact(ox, oy, oz, dx / d, dy / d, dz / d, Math.min(0.05, s - d), b.id > 0); continue; }
         const lx = b.c * dx + b.s * dz, lz = -b.s * dx + b.c * dz; // into the box's axes
         const qx = lx < -b.hx ? -b.hx : lx > b.hx ? b.hx : lx, qy = dy < -b.hy ? -b.hy : dy > b.hy ? b.hy : dy, qz = lz < -b.hz ? -b.hz : lz > b.hz ? b.hz : lz;
@@ -945,6 +945,30 @@ function ownScenery(T, trees, add, roofs) {
   });
 }
 /* trees, tents, van and stands around a track; adds what you can hit to the track's solids */
+/* The launch pads, after a photo of the author's: black towers of 110 cm with a waist, each with its own colour band, and on top a blue U. The quad stands level on its arms on the two rails,
+   nose to the open end, and the battery hangs in the gap. Four in a row behind the start gate, looking at it. Towers this tall must not stand in the racing line, so the row moves aside until it is clear */
+function launchPads(T, add, props) {
+  const K = SCALE, g = T.passes[0], n = g.n, r = [-n[2], 0, n[0]], H = 1.1 * K, W = .145, B0 = (T.def.back || 5) * K, US = [-.33, .33, -.99, .99];
+  const line = T.path.P.filter(p => p[1] < H + .45 && Math.hypot(p[0] - g.p[0], p[2] - g.p[2]) < 16), things = T.solids.filter(q => q.y - (q.hy || q.r) < 1.6 && Math.hypot(q.x - g.p[0], q.z - g.p[2]) < 16 + (q.r || Math.hypot(q.hx, q.hz)));
+  const row = (b, l) => { const f = Math.hypot(b, l) || 1, dx = (n[0] * b - r[0] * l) / f, dz = (n[2] * b - r[2] * l) / f, cx = g.p[0] - n[0] * b + r[0] * l, cz = g.p[2] - n[2] * b + r[2] * l; return { dx, dz, at: US.map(u => [cx - dz * u, cz + dx * u]) }; };
+  const room = ({ at }) => { let m = 9; for (const [x, z] of at) { for (const p of line) m = Math.min(m, Math.hypot(p[0] - x, p[2] - z)); for (const q of things) { const X = x - q.x, Z = z - q.z; m = Math.min(m, .35 + (q.r ? Math.hypot(X, Z) - q.r : Math.hypot(Math.max(0, Math.abs(q.c * X + q.s * Z) - q.hx), Math.max(0, Math.abs(-q.s * X + q.c * Z) - q.hz)))); } } return m; };
+  let best = null; for (let db = 0; db <= 4; db += .5) for (const b of db ? [B0 + db, B0 - db] : [B0]) for (let l = -7; l <= 7; l += .5) { if (b < 3.2 || Math.abs(l) + 1 > b * .5 && l) continue; const R = row(b, l), c = Math.min(.95, room(R)), cost = db * .8 + Math.abs(l) - c * 12; if (!best || cost < best.cost) best = { cost, R, c, b }; }
+  const { dx, dz, at } = best.R, yaw = Math.atan2(dx, -dz), c = Math.cos(yaw), s = Math.sin(yaw); T.back = best.b; T.pads = []; T.padRoom = best.c;
+  const BLACK = [.017, .017, .019], WOOD = [.44, .31, .17], BLUE = [.010, .024, .20], top = H - .04, band = top - .014, D = W, turn = Array.from({ length: 9 }, (_, i) => i / 8 * Math.PI);
+  T.slots = at.map(([x, z], k) => {
+    const put = (o) => props.push({ x, y: 0, z, c, s, id: 0, hx: 0, hy: 0, hz: 0, ...o }), box = (X, y, Z, hx, hy, hz, tint, o) => props.push({ x: x + c * X - s * Z, y, z: z + s * X + c * Z, hx, hy, hz, c, s, id: 0, tint, kind: 'plain', ...o });
+    // the two sides: straight at the back, drawn in at the front, with the bare edge of the plywood
+    for (const a of [-1, 1]) for (const [poly, edges] of [[[[-D, 0], [D, 0], [D, .1], [-D, .1]], [0, 1, 3]], [[[-D, .1], [D, .1], [D, .5], [.005, .5]], [1, 3]], [[[.005, .5], [D, .5], [D, band], [-D, band]], [1, 2, 3]]]) put({ kind: 'prism', ax: 0, poly, edges, t0: a * (W - .006) - .006, t1: a * (W - .006) + .006, tint: BLACK, tint2: WOOD, art: 'padS', map: [-D, 0, D, band], st: .12 });
+    const w = W - .012; box(0, .05, D - .006, w, .05, .006, BLACK); box(0, .05, -D + .006, w, .05, .006, BLACK); box(0, .104, 0, w, .004, D, [.30, .31, .32]); box(0, .415, D - .05, w, .305, .005, BLACK); box(0, .415, D - .0445, w, .305, 0, BLACK, { kind: 'padB' });
+    // colour band and the blue U, in small pieces: the camera sits a few centimetres above them, and the lens would fold a big face over the whole picture
+    const tint = [[.80, .50, .02], [.80, .14, .02], [.62, .02, .035], [.10, .55, .08]][k], fine = .035; for (const a of [-1, 1]) box(a * (W + .046) / 2, band + .007, 0, (W - .046) / 2, .007, D, tint, { st: fine }); box(0, band + .007, D - .025, .046, .007, .025, tint, { st: fine });
+    for (const a of [-1, 1]) { const X = a * .075, R = .028; put({ kind: 'prism', ax: 1, poly: [[X - R, .1], ...turn.map(t => [X - R * Math.cos(t), -.095 - R * Math.sin(t)]), [X + R, .1]], t0: top, t1: H, tint: BLUE, tint2: BLUE, st: fine }); box(X, H + .002, -.1, .022, .002, .002, BLUE); }
+    box(0, H - .02, .1175, .103, .02, .0175, BLUE, { st: fine });
+    // what a quad hits: the tower, and two rails that hold it by its props' reach so that the arms touch the blue
+    const hit = (X, y0, y1, hx, hz) => { const b = { x: x + c * X, y: (y0 + y1) / 2, z: z + s * X, hx, hy: (y1 - y0) / 2, hz, c, s, id: 0, off: false }; T.solids.push(b); T.pads.push(b); }; hit(0, 0, H - .058, W, D); for (const a of [-1, 1]) hit(a * .0965, H - .1, H - .0465, .0485, D);
+    return { x, y: H + .0015, z, yaw };
+  });
+}
 function buildScenery(T) {
   const P = T.path.P; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[2]); z1 = Math.max(z1, p[2]); }
   const M = T.def.margin || 9; T.field = { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, sx: x1 - x0 + 2 * M, sz: z1 - z0 + 2 * M }; const F = T.field, rnd = mulberry(T.def.id.length * 977 + 13), trees = [], hx = F.sx / 2, hz = F.sz / 2;
@@ -964,12 +988,11 @@ function buildScenery(T) {
   const vx = F.cx + 7, vz = pz + 2; add(vx, 1.25, vz, 2.5, .85, .98, 4, [.82, .83, .84]); add(vx + 2.75, .95, vz + .18, .5, .55, .95, 4, [.82, .83, .84]); add(vx + 2.3, 1.55, vz + .15, .62, .42, .9, 4, [.05, .07, .09]); for (const a of [-1.6, 1.9]) for (const b of [-1, 1]) add(vx + a, .36, vz + b * .9 + a * .07, .36, .36, .12, 4, [.03, .03, .035], false);
   for (let i = 0; i < 13; i++) { const x = F.cx - 15 + i * 2.5; add(x, .8, pz - 4, .025, .8, .025, 0, [.85, .45, .05]); if (i) add(x - 1.25, 1.5, pz - 4, 1.25, .03, .004, 0, [.95, .95, .92], false); }
   for (const a of [-1, 1]) for (const b of [-1, 1]) { const x = F.cx + a * (hx - 1.5), z = F.cz + b * (hz - 1.5); add(x, .03, z, .2, .03, .2, 0, [.9, .25, .02]); add(x, .3, z, .09, .27, .09, 45, [.95, .3, .02]); }
-  // launch stands behind the start gate
-  T.back = (T.def.back || 5) * SCALE; const g = T.passes[0], n = g.n, r = [-n[2], 0, n[0]]; T.slots = [-.3, .3, -.95, .95].map(u => { const x = g.p[0] - n[0] * T.back + r[0] * u, z = g.p[2] - n[2] * T.back + r[2] * u; add(x - n[0] * .05, .06, z - n[2] * .05, .1, .06, .12, T.structs.S.yaw, [.12, .12, .13], false); return { x, y: .235, z, yaw: T.structs.S.yaw * RAD }; });
+  launchPads(T, add, props);
   T.trees = trees; T.props = props; T.roofs = roofs; T.grid = new Solids(T.solids); return T;
 }
 
-const ATLAS = { plain: [8, 8, 16, 16], sideS: [16, 40, 180, 657], sideT: [216, 40, 180, 810], flag: [416, 40, 230, 819], emb: [670, 40, 180, 180], cloth: [880, 40, 60, 180], blank: [960, 40, 40, 180], start: [670, 250, 330, 92], wall: [670, 372, 336, 160] };
+const ATLAS = { plain: [8, 8, 16, 16], sideS: [16, 40, 180, 657], sideT: [216, 40, 180, 810], flag: [416, 40, 230, 819], emb: [670, 40, 180, 180], cloth: [880, 40, 60, 180], blank: [960, 40, 40, 180], start: [670, 250, 330, 92], wall: [670, 372, 336, 160], padS: [672, 556, 150, 456], padB: [842, 556, 150, 345] };
 /* the printed cloth. red 0 = cloth, 1 = everything else; green = brightness; blue = print, which is white on red cloth and red on white cloth */
 function atlasCanvas() {
   const c = document.createElement('canvas'); c.width = c.height = 2048; const g = c.getContext('2d'); g.scale(2, 2); g.fillStyle = 'rgb(255,255,0)'; g.fillRect(0, 0, 1024, 1024); const ink = 'rgb(0,255,255)', shade = v => `rgb(0,${v},0)`;
@@ -988,6 +1011,11 @@ function atlasCanvas() {
   const down = (k, top, bottom, size) => { const [x, y, w] = ATLAS[k], T = 'BUTTER', p = (bottom - top) / T.length; for (let i = 0; i < T.length; i++) word(T[i], x + (k == 'flag' ? .39 : .5) * w, y + top + p * (i + .5), size, 1.55); };
   down('sideS', 22, 640, 94); down('sideT', 30, 785, 104); down('flag', 298, 690, 62);
   const mid = k => { const [x, y, w, h] = ATLAS[k]; return [x + w / 2, y + h / 2]; }; badge(...mid('emb'), 124); badge(ATLAS.flag[0] + 104, ATLAS.flag[1] + 226, 104); word('START', mid('start')[0], mid('start')[1], 74, 1.7); badge(mid('wall')[0], mid('wall')[1] - 32, 92); word('BUTTER', mid('wall')[0], mid('wall')[1] + 46, 58, 1.75);
+  { // launch pads: lines cut into black plywood. A honeycomb that follows the waist on the sides, the badge and the name on the back
+    for (const k of ['padS', 'padB']) { const [x, y, w, h] = ATLAS[k]; g.fillStyle = 'rgb(255,255,0)'; g.fillRect(x - 8, y - 8, w + 16, h + 16); } const [x, y, w, h] = ATLAS.padS, R = 15, rnd = mulberry(12); g.save(); g.strokeStyle = 'rgba(0,255,255,.75)'; g.lineWidth = 1.7;
+    for (let i = 0; i < 17; i++) for (let j = 0; j < 5; j++) { const X = w - 24 - j * R * 1.732 - (i % 2) * R * .866, Y = 66 + i * R * 1.5, v = 1 - Y / h, V = v * .881, f = V < .1 ? 0 : V < .5 ? (V - .1) / .4 * .517 : (.881 - V) / .381 * .517; if (X - R < f * w + 6 || rnd() < .1 + j * .17) continue; g.beginPath(); for (let q = 0; q < 6; q++) g.lineTo(x + X + Math.cos(q * Math.PI / 3 + .5236) * (R - 1.6), y + Y + Math.sin(q * Math.PI / 3 + .5236) * (R - 1.6)); g.closePath(); g.stroke(); } g.restore();
+    badge(x + w - 40, y + 30, 40); const [X, Y, W, H] = ATLAS.padB; badge(X + W / 2, Y + H / 2 - 26, 74); word('BUTTER', X + W / 2, Y + H / 2 + 32, 29, 1.45);
+  }
   const eye = (x, y) => { g.fillStyle = shade(255); g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); g.fillStyle = shade(40); g.beginPath(); g.arc(x, y, 2, 0, 7); g.fill(); };
   for (const k of ['sideS', 'sideT']) { const [x, y, w, h] = ATLAS[k]; for (const a of [x + 7, x + w - 7]) for (const b of [y + 7, y + h - 7]) eye(a, b); } { const [x, y, w, h] = ATLAS.emb; for (const a of [x + 10, x + w - 10]) for (const b of [y + 7, y + h - 7]) eye(a, b); }
   return c;
@@ -1054,6 +1082,15 @@ class Gfx {
       const at = (i, j) => { const a = i / nu, c = j / nv, k = [(1 - a) * (1 - c), a * (1 - c), a * c, (1 - a) * c]; return [R(...[0, 1, 2].map(q => p[0][q] * k[0] + p[1][q] * k[1] + p[2][q] * k[2] + p[3][q] * k[3])), [u0 + (u1 - u0) * a, v1 + (v0 - v1) * c]]; };
       for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const A = at(i, j), B = at(i + 1, j), C = at(i + 1, j + 1), D = at(i, j + 1); this.tri(o, A[0], B[0], C[0], m, [A[1], B[1], C[1]], b.tint, id); this.tri(o, A[0], C[0], D[0], m, [A[1], C[1], D[1]], b.tint, id); }
     };
+    if (b.kind == 'prism') { // a convex outline, pushed out along x (outline in z, y) or along y (outline in x, z). art: a printed picture on both flat sides, laid over map; edges: which sides of the outline to close
+      const q = b.poly, P = (p, t) => b.ax ? [p[0], t, p[1]] : [t, p[1], p[0]], [u0, v0, u1, v1] = b.art ? reg(b.art) : pl, M = b.map, uv = p => M ? [u0 + (u1 - u0) * (p[0] - M[0]) / (M[2] - M[0]), v1 + (v0 - v1) * (p[1] - M[1]) / (M[3] - M[1])] : [.015, .015];
+      const put = (A, B, C, n, tint) => { // each corner: place and picture place. Cut in two along the longest side until small enough
+        const d = (a, b) => Math.hypot(a[0][0] - b[0][0], a[0][1] - b[0][1], a[0][2] - b[0][2]), l = [d(A, B), d(B, C), d(C, A)], k = l.indexOf(Math.max(...l)); if (l[k] > step) { const [a, e, f] = [[A, B, C], [B, C, A], [C, A, B]][k], m = [0, 1].map(i => a[i].map((v, j) => (v + e[i][j]) / 2)); put(a, m, f, n, tint); put(m, e, f, n, tint); return; }
+        const e = [0, 1, 2].map(i => B[0][i] - A[0][i]), f = [0, 1, 2].map(i => C[0][i] - A[0][i]), x = n[0] * (e[1] * f[2] - e[2] * f[1]) + n[1] * (e[2] * f[0] - e[0] * f[2]) + n[2] * (e[0] * f[1] - e[1] * f[0]); if (x < 0) [B, C] = [C, B]; this.tri(o, R(...A[0]), R(...B[0]), R(...C[0]), N(...n), [A[1], B[1], C[1]], tint, id);
+      }, v = (p, t) => [P(p, t), uv(p)], w = (p, t) => [P(p, t), [.015, .015]];
+      for (const [t, e] of [[b.t0, -1], [b.t1, 1]]) for (let i = 1; i + 1 < q.length; i++) put(v(q[0], t), v(q[i], t), v(q[i + 1], t), b.ax ? [0, e, 0] : [e, 0, 0], b.tint);
+      const mu = q.reduce((a, p) => a + p[0], 0) / q.length, mv = q.reduce((a, p) => a + p[1], 0) / q.length; for (const i of b.edges || q.keys()) { const a = q[i], e = q[(i + 1) % q.length], L = Math.hypot(e[0] - a[0], e[1] - a[1]) || 1; let nu = (e[1] - a[1]) / L, nv = -(e[0] - a[0]) / L; if (nu * ((a[0] + e[0]) / 2 - mu) + nv * ((a[1] + e[1]) / 2 - mv) < 0) { nu = -nu; nv = -nv; } const m = b.ax ? [nu, 0, nv] : [0, nv, nu]; put(w(a, b.t0), w(e, b.t0), w(e, b.t1), m, b.tint2); put(w(a, b.t0), w(e, b.t1), w(a, b.t1), m, b.tint2); } return;
+    }
     if (b.kind == 'ring') { // a tube bent into a circle or a part of one, striped in two colours. R: inner radius, t: radius of the tube, k: pressed flat
       const N_ = b.n * 2, K = 10, k = b.k || 1, uv = [[.015, .015], [.016, .015], [.015, .016]], P = (i, j) => { const a = b.a0 + (b.a1 - b.a0) * i / N_, f = j / K * 6.28319, q = b.R + b.t + Math.cos(f) * b.t, ca = Math.cos(a), sa = Math.sin(a); return [...R(ca * q, sa * (b.R + b.t) * k + sa * Math.cos(f) * b.t, Math.sin(f) * b.t), ...N(ca * Math.cos(f), sa * Math.cos(f), Math.sin(f))]; };
       for (let i = 0; i < N_; i++) { const col = (i >> 1) % 2 ? b.tint2 : b.tint; for (let j = 0; j < K; j++) { const A = P(i, j), B = P(i + 1, j), C = P(i + 1, j + 1), D = P(i, j + 1); for (const v of [A, B, C, A, C, D]) o.push(...v, ...uv[0], ...col, id); } } return;
@@ -1347,17 +1384,18 @@ class Run {
     this.restart();
   }
   restart() {
-    this.next = 0; this.cnt = 0; this.fin = null; this.lapN = 0; this.lapT = null; this.t0 = null; this.splits = []; this.delta = null; this.laps = []; this.done = false; this.rec = null; this.phase = this.race ? 'grid' : 'free'; this.goAt = null; const s = track.slots[0]; this.q.used = 0; this.place(s.x, s.y, s.z, s.yaw);
-    for (const f of this.foes) { const s = track.slots[f.slot]; f.q.reset(s.x, s.y, s.z, s.yaw, .7); f.q.armed = true; f.q.pinned = true; f.p.place(track.path.pass[0] - track.back / track.path.ds); f.next = 0; f.cnt = 0; f.lap = 0; f.fin = null; f.stuck = 0; f.laps = []; f.lt = null; f.at = this.t; f.down = 0; }
+    this.next = 0; this.cnt = 0; this.fin = null; this.lapN = 0; this.lapT = null; this.t0 = null; this.splits = []; this.delta = null; this.laps = []; this.done = false; this.rec = null; this.phase = this.race ? 'grid' : 'free'; this.goAt = null; this.pads(true); const s = track.slots[0]; this.q.used = 0; this.place(s.x, s.y, s.z, s.yaw);
+    for (const f of this.foes) { const s = track.slots[f.slot]; f.q.reset(s.x, s.y, s.z, s.yaw, 0); f.q.armed = true; f.q.pinned = true; f.p.place(track.path.pass[0] - track.back / track.path.ds); f.next = 0; f.cnt = 0; f.lap = 0; f.fin = null; f.stuck = 0; f.laps = []; f.lt = null; f.at = this.t; f.down = 0; }
   }
-  place(x, y, z, yaw) { const u = this.q.used; this.q.reset(x, y, z, yaw, .7); this.q.used = u; this.q.pinned = true; this.wait = true; this.waitT = this.t; this.dead = 0; this.flip = 0; this.f1.fill(0); this.f2.fill(0); }
+  place(x, y, z, yaw, tilt = 0) { const u = this.q.used; this.q.reset(x, y, z, yaw, tilt); this.q.used = u; this.q.pinned = true; this.wait = true; this.waitT = this.t; this.dead = 0; this.flip = 0; this.f1.fill(0); this.f2.fill(0); }
+  pads(on) { for (const b of track.pads) b.off = !on && track.padRoom < .7; } // solid, but where no free place was found, the racing line leads over them: open once someone has flown through the start gate
   say(s, t = 1.4, k = 0) { this.msg = s; this.msgT = this.t + t; this.msgK = k; }
   /* where the quad will be when this frame is seen: flies a copy ahead with the sticks held, stops and all */
   ahead(tp) { const n = Math.min(80, Math.round(tp * 2000)); if (n < 1 || this.q.pinned || this.q.crashed) return this.q; const g = (this.gq ??= new Quad(model, pids)).copy(this.q); for (let i = 0; i < n; i++) g.step(1 / 2000, this.sp[0], this.sp[1], this.sp[2], this.thr || 0, 0, 0, 0); return g; }
   back() { // to the last gate you passed, clock still running
     let i = this.next - 1; if (i < 0) i = this.lapT == null ? -1 : track.passes.length - 1; const n = track.passes.length; for (let k = 0; i >= 0 && k < n && track.passes[i].label != 'GATE' && track.passes[i].label != 'FLAG'; k++) i = (i - 1 + n) % n;
     if (i < 0) { const s = track.slots[0]; this.place(s.x, s.y, s.z, s.yaw); return; } const p = track.passes[i], kn = track.knots.find(k => k.i == i).p; let b = 4; for (const d of [4, 3, 5, 2.2, 6]) { const x = kn[0] - p.n[0] * d, z = kn[2] - p.n[2] * d; if (!track.grid.near(x, z).some(s => Math.hypot(s.x - x, s.z - z) < (s.r || Math.min(s.hx, 1.4)) + .5 && s.y - (s.hy || s.r) < 1)) { b = d; break; } }
-    this.place(kn[0] - p.n[0] * b, .12, kn[2] - p.n[2] * b, Math.atan2(p.n[0], -p.n[2]));
+    this.place(kn[0] - p.n[0] * b, .12, kn[2] - p.n[2] * b, Math.atan2(p.n[0], -p.n[2]), .7);
   }
   crash() { if (this.q.crashed) return; this.q.crashed = true; this.q.armed = false; this.dead = this.t; }
   /* sticks -> rate setpoints */
@@ -1395,13 +1433,13 @@ class Run {
       } else { Sound.beep(880, .1); if (this.race) this.say('HOLESHOT ' + fmt(T - this.t0), 1.3); }
       this.lapT = T; this.splits = []; this.rec = []; if (this.race && this.lapN >= cfg.laps && !this.done) { this.done = true; this.fin = T - this.t0; setTimeout(() => finish(this), 1500); }
     } else { const s = T - this.lapT; this.splits.push(s); const b = (cfg.pro && track.def.pro || this.best)?.s?.[this.splits.length - 1]; this.delta = this.lapT != null && b != null ? { d: s - b, t: T + 1.6 } : null; Sound.beep(1500, .025, .1); }
-    this.next = (this.next + 1) % N; this.cnt++;
+    this.next = (this.next + 1) % N; this.cnt++; this.pads(false);
   }
   stepFoes() {
     const dt = DT * 2; for (const f of this.foes) {
-      const q = f.q; if (q.pinned) { if (this.phase == 'race' && this.t - this.t0 > f.go) q.pinned = false; else { q.step(dt, 0, 0, 0, .04, 0, 0, 0); continue; } } if (((this.n >> 1) & 3) == 0) f.p.think(dt * 4); const x = q.px, y = q.py, z = q.pz; q.step(dt, f.p.sr, f.p.sp, f.p.sy, f.p.thr, 0, 0, 0); q.collide(track.def.pace ? [] : track.grid.near(q.px, q.pz)); // on a recorded lap they follow his line, so frames are left out and progress is counted along it
+      const q = f.q; if (q.pinned) { if (this.phase == 'race' && this.t - this.t0 > f.go) { q.pinned = false; f.at = this.t; } else { q.step(dt, 0, 0, 0, .04, 0, 0, 0); continue; } } if (((this.n >> 1) & 3) == 0) f.p.think(dt * 4); const x = q.px, y = q.py, z = q.pz; q.step(dt, f.p.sr, f.p.sp, f.p.sy, f.p.thr, 0, 0, 0); q.collide(track.def.pace ? [] : track.grid.near(q.px, q.pz)); // on a recorded lap they follow his line, so frames are left out and progress is counted along it
       const L = track.path, seen = track.def.pace ? (f.p.i - L.pass[f.next] + L.n) % L.n < L.n * .2 && Math.hypot(q.px - track.passes[f.next].p[0], q.pz - track.passes[f.next].p[2]) < 9 : crossed(track.passes[f.next], x, y, z, q.px, q.py, q.pz) == 1;
-      if (seen) { if (f.next == 0) { if (f.lt != null) { f.laps.push(this.t - f.lt); f.lap++; if (f.lap >= cfg.laps && f.fin == null) f.fin = this.t - this.t0; } f.lt = this.t; } f.next = (f.next + 1) % track.passes.length; f.cnt++; f.at = this.t; }
+      if (seen) { if (f.next == 0) { if (f.lt != null) { f.laps.push(this.t - f.lt); f.lap++; if (f.lap >= cfg.laps && f.fin == null) f.fin = this.t - this.t0; } f.lt = this.t; } f.next = (f.next + 1) % track.passes.length; f.cnt++; f.at = this.t; this.pads(false); }
       f.down = q.py < .2 && q.r11 < .4 ? f.down + dt : 0; if (this.t - f.at > 4.5 || f.down > 1.2) { f.down = 0; const n = track.passes.length, i = Math.round(track.path.pass[(f.next - 1 + n) % n]) % track.path.n, P = track.path.P[i], T = track.path.T[i]; q.reset(P[0], P[1], P[2], Math.atan2(T[0], -T[2]), .4); q.armed = true; q.vx = T[0] * 7; q.vy = T[1] * 7; q.vz = T[2] * 7; f.p.place(i); f.at = this.t; }
     }
   }
