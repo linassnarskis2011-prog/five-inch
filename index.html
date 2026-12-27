@@ -62,7 +62,7 @@ dl{display:flex;gap:3.5rem;margin:.75rem 0 1rem}dt{font-size:.9rem;color:var(--d
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 1rem;padding-top:.9rem}h1{font-size:2rem}#radio{order:3;width:100%}nav{gap:0;justify-content:space-between}nav button{font-size:1rem}}
 @media(max-height:560px) and (min-width:561px){header{padding:.5rem var(--pad) 0}h1{font-size:1.6rem}nav button{min-height:2.75rem;font-size:1rem}#body{padding-top:.6rem}.tracks{grid-template-columns:repeat(4,1fr)}.trk svg{height:3.75rem;margin-bottom:.25rem}.trk span{padding:.5rem 1rem .3rem}.stick{padding-top:.4rem}.stick button,.big button{min-height:2.9rem}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>7.8</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>7.9</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
 <script>
@@ -84,10 +84,15 @@ const BUILDS = {
   champ: { k1: 1.382e-6, k2: 3.72e-5, q1: 1.46e-8, q2: 1.65e-7, Rm: 0.185, Rb: 0.0041, cy: 0.0073, gp: 115, glide: 0.57, geo: [0.0732, 0.0802, 0.014], arm: 0.144, I: [0.00098, 0.00045, 0.00085], set: { mass: 470, kv: 2100, mah: 1300, grav: 120 } },
   hq: { k1: 1.42e-6, k2: 7.2e-5, q1: 1.544e-8, q2: 3.4e-7, Rm: 0.177, Rb: 0.0063, cy: 0.0170, gp: 100, glide: 0, geo: [0.0732, 0.0802, 0.014], arm: 0.144, I: [0.00098, 0.00045, 0.00085], set: { mass: 520, kv: 2160, mah: 1600, grav: 120 } },
 };
-/* MRSIM Q: the 5-inch quad of the MRSIM simulator, measured from two blackbox logs flown in it (8 kHz, December 2026): thrust, drag and motors from RPM, accelerometer and
-   GPS over 88 s of racing, inertia from how the quad turns when the motors push. sx, sz: in forward or sideways flight the lift moves towards the oncoming air, m per m/s, less so above sv.
-   ke: a little less thrust at low motor speed, a little more at high. hold: with the battery not running down it stays at 65%, about the average of those flights, not fresh for ever */
-BUILDS.mrsim = { hold: 0.65, k1: 1.7153e-6, ke: 0.0775, k2: 1.0893e-4, q1: 1.2844e-8, q2: 1.0034e-7, Rm: 0.16953, Rd: 0.11794, J: 3.302e-6, q0: 0.01171, imax: 400, kvk: 1.2908, Rb: 0.00303, dn: 0.249, tl: 40.12, v0: 934528, a1: 0, ab: 0.0012, kh: 2.0536e-5, kf: 1.5372e-5, cx: 0.01303, cy: 0.01618, cz: 0.013695, sx: 1.04e-3, sz: 7.2e-4, sv: 60, gp: 100, glide: 0, geo: [0.0673, 0.0672, 0.014], arm: 0.12, I: [0.001106, 0.0007, 0.000793], set: {} };
+/* MRSIM Q: the 5-inch quad of the MRSIM simulator, measured from five blackbox flights in it (8 kHz, December 2026): two race flights, then one of glides, one of slides and one of turns and
+   punches. Speed, RPM and accelerometer give every force directly, over 160 s of flying. mr holds the result, all per prop, w = motor speed, up/down = air through the prop, along = air along it:
+   t: thrust from w, w^2, w^3, w*down, w*down^2, w*air, w*along, more when the air comes nose or tail first (cos^4), w*up^2, w^2*up, up^2, along^2, and the body's own drag up and down
+   z, x: drag forwards and sideways from w, w*down, w*up, down^2, up^2, along, and of the body with the air from above and along
+   q: what turning the prop costs: w^2, w*down, w*up, w*along, down^2, up^2, and the braking of props that the air turns
+   mp, mr: how the air tips the nose up, and the quad out of a slide: most from the props at about 90 km/h, less when faster, and a part from the body
+   k1, ke, k2, cx, cy, cz: the plain thrust curve and drag, for the menu and the computer pilots. hold: with the battery not running down it stays at 65%, about the average of the race flights */
+BUILDS.mrsim = { hold: 0.65, k1: 1.7153e-6, ke: 0.0775, k2: 1.0893e-4, q1: 1.2621e-8, q2: 1.0034e-7, Rm: 0.16616, Rd: 0.10284, J: 4.3462e-6, q0: 0.015658, imax: 400, kvk: 1.2555, Rb: 0.00303, dn: 0.249, tl: 0, a1: 0, kh: 2.0536e-5, kf: 1.5372e-5, cx: 0.01303, cy: 0.01721, cz: 0.013695, sv: 60, gp: 100, glide: 0, geo: [0.0673, 0.0672, 0.014], arm: 0.12, I: [0.0011063, 0.00069819, 0.000793], set: {},
+  mr: { t: [-0.00038014, 1.778e-6, 2.2953e-11, -0.00010858, -7.0783e-7, 3.6228e-5, -2.9716e-5, 1.9858e-5, -3.8157e-6, -1.8004e-8, 0.0028074, 0.00047608, -0.010578], z: [-1.7002e-5, -2.6279e-7, -9.9669e-7, 1.6099e-5, -6.2439e-5, -0.0018649, -0.0055003, 0.0029574], x: [-2.0088e-5, -2.4688e-7, -1.2981e-6, 2.316e-5, -5.9494e-5, -0.0016197, -0.0066142, -0.00082675], q: [1.2621e-8, -1.8468e-7, -3.3296e-7, -2.0329e-8, -4.1669e-5, 2.4056e-5, 0.0016063], mp: [8.4975e-7, -0.0018942, -8.891e-5], mr: [-1.1816e-6, -0.00069194, 0.00037869, 0.00021569] } };
 /* Black Box Quad: the author's real race quad, measured from its own blackbox and goggle recording of one flight (Betaflight 2025.12.5, December 2026, no GPS). Its speed comes from
    tracking the ground through the video together with gyro and accelerometer. 516 g: quad 271 g + battery 245 g. bem: propeller theory instead of a plain thrust curve. Each prop pulls its own air
    down (vi) and works in it, so thrust depends on climbing, sinking and sideways flight the way a real prop's does. a, b: blade lift from motor speed and from the air coming through; ke, kb: how both
@@ -115,7 +120,7 @@ const DRIPPUH = {
 
 const MRSIMQ = {
   quad: { build: 'mrsim', mass: 516, kv: 1960, cells: 6, mah: 1650, cam: 55, drain: false, wash: 10, drag: 100, grav: 100 },
-  pids: { rp: 38, ri: 81, rd: 35, rf: 126, pp: 41, pi: 89, pd: 40, pf: 137, yp: 45, yi: 80, yd: 0, yf: 88, t: { ...TUNE_DEFAULTS, dr: 21, dp: 23, mr: 35, mp: 40, dG: 37, dA: 2000, tpa: 70, tpaB: 0.25, ffS: 70, ffB: 18, ffM: 100, yhG: 0, relax: 45, wind: 85, limY: 1000, g1: 0, g2: 500, d1exp: 7 } },
+  pids: { rp: 38, ri: 81, rd: 35, rf: 126, pp: 41, pi: 89, pd: 40, pf: 137, yp: 45, yi: 80, yd: 0, yf: 88, t: { ...TUNE_DEFAULTS, dr: 21, dp: 23, mr: 35, mp: 40, dG: 37, dA: 2000, ag: 0, tpa: 70, tpaB: 0.25, ffS: 70, ffB: 18, ffM: 100, yhG: 0, relax: 45, wind: 85, limY: 1000, g1: 0, g2: 500, d1exp: 7 } },
 };
 
 const BLACKBOXQ = { // its tune is the one in the blackbox, the same as the Drippuh's
@@ -141,7 +146,7 @@ function quadModel(q) {
     cx: (B.cx || 0.0175) * D, cy: B.cy * D, cz: (B.cz || 0.0155) * D, // drag areas side / top / front, m^2
     // four motors and props (arm, kg) at geo (half the motor spacing sideways and lengthwise, height of the props above the balance point, m), plus a dense centre.
     // The Drippuh's come from its owner's own 3D model and motor weight (29 g, 31 g with its cable)
-    X: MX.map(v => Math.sign(v) * B.geo[0]), Z: MZ.map(v => Math.sign(v) * B.geo[1]), Y: B.geo[2], Yr: B.yr ?? B.geo[2], bem: B.bem ? { ...B.bem, kl: B.bem.kl * D, px: B.bem.px * D, py: B.bem.py * D, pz: B.bem.pz * D } : null,
+    X: MX.map(v => Math.sign(v) * B.geo[0]), Z: MZ.map(v => Math.sign(v) * B.geo[1]), Y: B.geo[2], Yr: B.yr ?? B.geo[2], bem: B.bem ? { ...B.bem, kl: B.bem.kl * D, px: B.bem.px * D, py: B.bem.py * D, pz: B.bem.pz * D } : null, mr: B.mr || null, D,
     Ix: B.arm * B.geo[1] ** 2 + (m - B.arm) * B.I[0],
     Iy: B.arm * (B.geo[0] ** 2 + B.geo[1] ** 2) + (m - B.arm) * B.I[2],
     Iz: B.arm * B.geo[0] ** 2 + (m - B.arm) * B.I[1],
@@ -213,7 +218,7 @@ class Quad {
       let ff = B[b + 1]; if (i < 2) { ff += B[b + 2] * U.ffB * 0.001; if (U.ffM && ff * S[i] > 0) { const L = Math.max(0, this.top[i] - Math.abs(S[i])) * U.ffM; ff = ff > L ? L : ff < -L ? -L : ff; } } else { B[34] += (S[2] - B[34]) * dt / (U.yhT + dt); ff += U.yhG * (S[2] - B[34]); }
       // I: relaxed while the stick moves, on roll and pitch
       this.sl[i] += (S[i] - this.sl[i]) * rk; const lim = i == 2 ? U.limY : U.lim, il = lim * U.wind / 100, relax = i < 2 || U.relaxY ? Math.max(0, 1 - Math.abs(S[i] - this.sl[i]) / 40) : 1;
-      this.it[i] += (0.244381 * ki + (i < 2 ? agI : 0)) * e * relax * dt; this.it[i] = this.it[i] > il ? il : this.it[i] < -il ? -il : this.it[i];
+      this.it[i] += (0.244381 * ki * (i < 2 ? 1 : 2.5) + (i < 2 ? agI : 0)) * e * relax * dt; // yaw: Betaflight works with 2.5 times the I that is set; seen in the real quad's and in MRSIM's blackbox this.it[i] = this.it[i] > il ? il : this.it[i] < -il ? -il : this.it[i];
       // D: rises from D to D max when the stick or the quad turns quickly
       let dg = 1; if (D > 0 && DM > D) { const p = DM / D; B[b + 3] += (this.d2[i] - B[b + 3]) * r85; B[b + 4] += (B[b + 3] - B[b + 4]) * r85; const up = 1 + (p - 1) * Math.max(Math.abs(B[b + 4]) * 8e-5 * U.dG / 35, Math.abs(ff) * 8e-5 * U.dA / 35); B[b + 5] += (up - B[b + 5]) * l35; B[b + 6] += (B[b + 5] - B[b + 6]) * l35; dg = Math.max(1, Math.min(p, B[b + 6])); }
       let p = 0.032029 * kp * e; if (i == 2) { B[b + 7] += (p - B[b + 7]) * ky; p = B[b + 7]; } else p *= (1 + agP / Math.max(1, Math.abs(S[i]) / 50)) * (U.tpaP ? tpa : 1);
@@ -263,40 +268,48 @@ class Quad {
     const sp3 = Math.sqrt(ux * ux + uy * uy + uz * uz), qd = 0.5 * RHO * sp3;
     const bodyUp = -qd * (M.cx * ux * this.r10 + M.cz * uz * this.r12); let lift = 0; // lift of the tilted body, world up
     let fx = -qd * M.cx * ux, fy = -qd * M.cy * uy, fz = -qd * M.cz * uz, tx = 0, ty = 0, tz = 0, H = 0, ib = 0.8, dragX = fx, dragY = fy, dragZ = fz, vr = 0, brake = 0;
-    const P3 = M.bem; if (P3) { tx += qd * P3.pz * uz; ty += 0.5 * RHO * P3.py * ux * uz; tz += qd * P3.px * ux; }
+    const R3 = M.mr; if (R3) { const b = Math.abs(uy) * M.D; fx = (R3.x[6] * b + R3.x[7] * Math.abs(ux) * M.D) * ux; fz = (R3.z[6] * b + R3.z[7] * Math.abs(uz) * M.D) * uz; fy = R3.t[12] * sp3 * uy * M.D; dragX = fx; dragY = fy; dragZ = fz; }
+    let sw = 0; const P3 = M.bem; if (P3) { tx += qd * P3.pz * uz; ty += 0.5 * RHO * P3.py * ux * uz; tz += qd * P3.px * ux; }
     const ge = this.py < 0.25 && this.r11 > 0.5 ? 1 / (1 - Math.min(0.2, (PROP_R / (4 * Math.max(0.045, this.py))) ** 2)) : 1;
     for (let i = 0; i < 4; i++) {
       const X = M.X[i], Z = M.Z[i], MY = M.Yr, w = om[i];
       const lx = ux + this.wy * Z - this.wz * MY, ly = uy + this.wz * X - this.wx * Z, lz = uz + this.wx * MY - this.wy * X;
       const vh2 = lx * lx + lz * lz;
       const g = P3 ? ly + this.vi[i] : 0; let T = P3 ? P3.a * (w * w * (1 + P3.ke * (w / 3000 - 0.7)) + P3.am * vh2 / R2) - P3.b * w * g * (1 + P3.kb * (w / 3000 - 0.7)) - P3.y2 * g * Math.abs(g) : M.k1 * w * w * (1 + M.ke * (w / 3000 - 0.7)) - M.k2 * w * (ly > 0 ? ly : ly * M.dn), Q = M.q1 * w * w - M.q2 * w * ly; if (Q < 0.05 * M.q1 * w * w) Q = 0.05 * M.q1 * w * w;
+      let hx = 0, hz = 0; if (R3) {
+        const t = R3.t, q = R3.q, l = ly > 75 ? 75 : ly < -45 ? -45 : ly, dn = l > 0 ? l : 0, up = l < 0 ? l : 0, v = Math.sqrt(vh2); let c = lz * lz / (vh2 + 1); c *= c; c *= c;
+        T = w * (t[0] + w * (t[1] + t[2] * w + t[9] * up) + dn * (t[3] + t[4] * dn) + t[5] * Math.sqrt(vh2 + l * l) + v * (t[6] + t[7] * c) + t[8] * up * up) + t[10] * up * up + t[11] * vh2;
+        Q = w * (q[0] * w + q[1 + (l < 0)] * -l + q[3] * v) + q[4] * dn * dn + q[5] * up * up; const lo = -3 * q[0] * w * w; if (Q < lo) Q = lo;
+        const X = R3.x, Z = R3.z; hx = (w * (X[0] + X[1] * dn + X[2] * up) + X[3] * dn * dn + X[4] * up * up + X[5] * v) * lx * M.D; hz = (w * (Z[0] + Z[1] * dn + Z[2] * up) + Z[3] * dn * dn + Z[4] * up * up + Z[5] * v) * lz * M.D; sw += w * w;
+      }
       if (ly > 2) { // the quad outruns its slow props: the blades stall and act as air brakes that also drive the motors
         const wr = w * R75, al = Math.atan2(ly, wr) - PITCH; if (al > 0.22) {
-          let st = Math.min(1, (al - 0.22) / 0.22); st *= st * (3 - 2 * st); const N = 0.5 * RHO * M.ab / (0.35 + 0.45 / Math.sin(al)) * (wr * wr + ly * ly);
-          T += (-N * COSP - T) * st; Q += (-N * SINP * R75 - Q) * st;
+          let st = Math.min(1, (al - 0.22) / 0.22); st *= st * (3 - 2 * st); const N = 0.5 * RHO * (R3 ? R3.q[6] : M.ab) / (0.35 + 0.45 / Math.sin(al)) * (wr * wr + ly * ly);
+          if (!R3) T += (-N * COSP - T) * st; Q += (-N * SINP * R75 - Q) * st;
         }
       }
       if (P3) { const v2 = Math.max(0, T) * P3.kap / (2 * RHO * DISC_A), U = Math.sqrt(vh2 + g * g + P3.c * v2 + 0.25); this.vi[i] += (v2 / U - this.vi[i]) * Math.min(1, dt / P3.tau); } // the air this prop pulls down
-      else T *= 1 + M.tl * vh2 / (vh2 + M.v0); // translational lift
+      else if (!R3) T *= 1 + M.tl * vh2 / (vh2 + M.v0); // translational lift
       if (ly < 0) { const l2 = vh2 + ly * ly, br = -0.125 * RHO * Math.sqrt(l2) * ly * (M.a0 + M.a1 * Math.pow(vh2 / l2, 0.6) * Math.min(1, w * w / 1.69e6) / Math.sqrt(1 + l2 / 784)); brake += br; T += br; } // air from below: the discs brake like a wing
       if (ly < 0) { // descending into its own wash
         const vi = Math.sqrt(Math.max(0.25, M.k1 * w * w) / (2 * RHO * DISC_A)), s = -ly / vi;
         let v = s > 0.55 && s < 2.4 ? Math.sin(Math.PI * (s - 0.55) / 1.85) : 0; v *= v / (1 + vh2 / (2.2 * vi * vi));
         this.nz[i] += (this.rnd() * 14 - this.nz[i]) * Math.min(1, dt * 110);
-        T *= 1 + M.wash * v * (0.42 * this.nz[i] - 0.2); if (v * M.wash > vr) vr = v * M.wash; // M.wash: how strongly the pilot wants to feel it
+        T *= 1 + M.wash * v * (0.42 * this.nz[i] - (R3 ? 0 : 0.2)); if (v * M.wash > vr) vr = v * M.wash; // M.wash: how strongly the pilot wants to feel it
       }
       T *= ge; lift += T;
-      const hx = P3 ? -(M.kh * w + P3.kl * g) * lx : -M.kh * w * lx, hz = P3 ? -(M.kf * w + P3.kl * g) * lz : -M.kf * w * lz;
+      if (!R3) { hx = P3 ? -(M.kh * w + P3.kl * g) * lx : -M.kh * w * lx; hz = P3 ? -(M.kf * w + P3.kl * g) * lz : -M.kf * w * lz; }
       let I = 0;
       if (this.armed) { I = (duty[i] * this.vbat - M.Kt * w - (Q > 0 ? (M.Rm - M.Rd) * Q / M.Kt : 0)) / M.Rd; I = I > M.imax ? M.imax : I < M.imin ? M.imin : I; ib += duty[i] * I; }
       const tm = M.Kt * I, dw = (tm - Q - M.q0 * (w > 5 ? 1 : 0)) / M.J;
       om[i] = Math.max(0, w + dw * dt);
       fx += hx; fy += T; fz += hz; dragX += hx; dragZ += hz;
       const sh = M.sx ? (T > M.st ? M.st / T : 1) / (1 + Math.sqrt(vh2) / M.sv) : 0; // the front and the upwind side of the quad lift more
-      tx += MY * hz - (Z + M.sz * lz * sh) * T; tz += (X + M.sx * lx * sh) * T - MY * hx; ty += Z * hx - X * hz - SPIN[i] * tm;
+      tx += MY * hz - (Z + M.sz * lz * sh) * T; tz += (X + M.sx * lx * sh) * T - MY * hx; ty += (R3 ? 0 : Z * hx - X * hz) - SPIN[i] * tm;
       if (P3) { const k = this.vi[i] / (1 + Math.sqrt(vh2) / 80); tx -= P3.sz * lz * k + P3.oz * T; tz += P3.sx * lx * k; }
       H += SPIN[i] * om[i] * M.J;
     }
+    if (R3) { const a = R3.mp, b = R3.mr, k = sw / (sp3 * sp3 + 600); tx -= (a[0] * k + a[1] + a[2] * Math.abs(uy)) * uz; tz -= (b[0] * k + b[1] * Math.abs(ux) + b[2] * Math.sqrt(ux * ux + uz * uz) + b[3] * sp3) * ux; }
     dragY += brake; this.vrs += (vr - this.vrs) * Math.min(1, dt * 30);
     /* ---- battery ---- */
     this.amps += (ib - this.amps) * Math.min(1, dt * 400);
@@ -379,19 +392,22 @@ Quad.out = new Float64Array(7); Quad.sp = new Float64Array(3); Quad.w = new Floa
 
 /* steady thrust of one prop at motor speed w with air speed va through it */
 function propThrust(M, w, va) {
+  const R = M.mr; if (R) { const t = R.t, dn = va > 0 ? va : 0, up = va < 0 ? va : 0; return w * (t[0] + w * (t[1] + t[2] * w + t[9] * up) + dn * (t[3] + t[4] * dn) + t[5] * Math.abs(va) + t[8] * up * up) + t[10] * up * up; }
   const B = M.bem; if (!B) return M.k1 * w * w * (1 + M.ke * (w / 3000 - 0.7)) - M.k2 * w * va; let vi = 3, T = 0;
   for (let i = 0; i < 80; i++) { const g = va + vi, v2 = Math.max(0, T) * B.kap / (2 * RHO * DISC_A); T = B.a * w * w * (1 + B.ke * (w / 3000 - 0.7)) - B.b * w * g * (1 + B.kb * (w / 3000 - 0.7)) - B.y2 * g * Math.abs(g); vi += (v2 / Math.sqrt(g * g + B.c * v2 + 0.25) - vi) * 0.2; }
   return T;
 }
+/* what turning one prop costs at motor speed w, N m */
+function propTorque(M, w, va) { const q = M.mr && M.mr.q; return Math.max(0.2 * M.q1 * w * w, q ? w * (q[0] * w - q[va < 0 ? 2 : 1] * va) + q[va < 0 ? 5 : 4] * va * va : M.q1 * w * w - M.q2 * w * va); }
 /* steady motor speed for a duty at a given inflow, and what the build can do */
 function steadyMotor(M, duty, vbat, va) {
   let lo = 0, hi = 6000; const x = M.q0 - 0.0012; // x: extra bearing and iron drag of this motor
-  for (let i = 0; i < 40; i++) { const w = (lo + hi) / 2, Q = Math.max(0.2 * M.q1 * w * w, M.q1 * w * w - M.q2 * w * va), I = (duty * vbat - M.Kt * w - M.Rd * x / M.Kt) / M.Rm; if (M.Kt * I > Q) lo = w; else hi = w; }
-  const w = lo, Q = Math.max(0.2 * M.q1 * w * w, M.q1 * w * w - M.q2 * w * va); return { w, T: propThrust(M, w, va), I: (Q + x) / M.Kt };
+  for (let i = 0; i < 40; i++) { const w = (lo + hi) / 2, Q = propTorque(M, w, va), I = (duty * vbat - M.Kt * w - M.Rd * x / M.Kt) / M.Rm; if (M.Kt * I > Q) lo = w; else hi = w; }
+  const w = lo, Q = propTorque(M, w, va); return { w, T: propThrust(M, w, va), I: (Q + x) / M.Kt };
 }
 function dutyForThrust(M, T, va, vbat) { // per motor
-  const a = M.k1, b = -M.k2 * va, w = T <= 0 ? 300 : (-b + Math.sqrt(b * b + 4 * a * T)) / (2 * a);
-  const Q = Math.max(0.2 * M.q1 * w * w, M.q1 * w * w - M.q2 * w * va);
+  const a = M.k1, b = -M.k2 * va; let w = T <= 0 ? 300 : (-b + Math.sqrt(b * b + 4 * a * T)) / (2 * a); if (M.mr && T > 0) for (let i = 0; i < 4; i++) { const f = propThrust(M, w, va), d = (propThrust(M, w + 20, va) - f) / 20; w = Math.max(200, w + (T - f) / Math.max(1e-3, d)); }
+  const Q = propTorque(M, w, va);
   return Math.max(0, Math.min(1, ((M.Kt * w + M.Rm * Q / M.Kt + M.Rd * (M.q0 - 0.0012) / M.Kt) / vbat - IDLE) / (1 - IDLE)));
 }
 function quadStats(M) {
@@ -1303,6 +1319,10 @@ if (Store.get('ver', 0) < 17) { try { for (const k of Object.keys(localStorage))
 if (Store.get('ver', 0) < 20) { // 7.7: measured physics for every quad, and the sliders for inertia (7.4, 7.5) and slide (7.6) are gone. Only numbers nobody touched change
   const neu = u => { if (!u) return u; delete u.inertia; delete u.slide; const was = (m, k) => u.mass == m && u.kv == k; if (u.build == 'drip' && was(540, 2160)) { u.mass = 516; u.kv = 2110; if (u.grav == 110) u.grav = 120; } if (u.build == 'hq' && was(520, 2160)) { u.kv = 1850; u.grav = 110; } if (u.build == 'champ' && was(470, 2100) && u.grav == 120) u.grav = 110; return u; };
   neu(quadCfg); if (Store.get('quad', null)) Store.set('quad', quadCfg); for (const b of ['own', 'drip', 'mrsim', 'bbq']) { const u = Store.get('setup.' + b, null); if (u?.quad) { neu(u.quad); Store.set('setup.' + b, u); } } Store.set('ver', 20);
+}
+if (Store.get('ver', 0) < 21) { // 7.9: MRSIM flies this tune without anti-gravity, as its blackbox shows. Only the untouched number changes
+  const no = u => { if (u?.t && u.t.dA == 2000 && u.t.ag == 80) u.t.ag = 0; return u; }; if (quadCfg.build == 'mrsim') { no(pids); if (Store.get('pids', null)) Store.set('pids', pids); }
+  const u = Store.get('setup.mrsim', null); if (u?.pids) { no(u.pids); Store.set('setup.mrsim', u); } Store.set('ver', 21);
 }
 if (!BUILDS[quadCfg.build]) { quadCfg.build = 'hq'; if (quadCfg.cam == 55 && pids.t && pids.rp == DRIPPUH.pids.rp) quadCfg.cam = 60; Store.set('quad', quadCfg); } // the VelociDrone-style quad of 2.8 and 2.9 is gone: back to the Drippuh
 const PROPS = { blue: [.02, .16, .42], pink: [.72, .05, .38], grey: [.16, .17, .19] };
