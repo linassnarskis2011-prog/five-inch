@@ -51,7 +51,7 @@ nav{display:flex;margin:0 var(--pad);gap:2rem;border-bottom:1px solid var(--line
 kbd{display:inline-block;font:600 .85rem Barlow,sans-serif;border:1px solid #9a9fa8;border-radius:4px;padding:0 .4rem;margin:2px 3px 2px 0}kbd:not(:first-child){margin-left:.5rem}kbd+kbd{margin-left:0!important}
 .hand{grid-template-columns:1fr auto auto}.hand select{padding:0 .5rem}.hand>button{grid-column:3}.hand button[aria-pressed=true]{background:var(--ink);color:#fff}#bars{display:grid;gap:.5rem;margin:.75rem 0 .5rem}#bars div{display:grid;grid-template-columns:7rem 1fr;align-items:center}#cal #bars div{grid-template-columns:2rem 1fr}#bars i{height:1.1rem;border-radius:4px;background:linear-gradient(var(--red),var(--red)) 0/calc(var(--x)*100%) 100% no-repeat var(--soft)}
 table{border-collapse:collapse;width:100%}th{font-weight:500;text-align:left}tr:first-child th{font-size:.9rem;color:var(--dim)}td,th{padding:.3rem .5rem .3rem 0;font-variant-numeric:tabular-nums}td:last-child,th:last-child{padding-right:0}.grid input{width:100%;min-height:2.75rem;border:1px solid #cfd2d7;border-radius:.6rem;padding:0 .7rem;background:#fff}.res{padding-bottom:.5rem}.res .me td{font-weight:600}
-.lb td:first-child,.lb th:first-child{width:2.6rem;padding-left:.6rem;color:var(--dim)}.lb td:nth-child(3){font-weight:600}.lb td,.lb th{white-space:nowrap}.lb td:nth-child(2){white-space:normal;overflow-wrap:anywhere}.lb .me td{background:var(--soft);font-weight:600;color:var(--ink)}.lb button{min-height:2rem;padding:0 .7rem;border:0;border-radius:.45rem;background:var(--soft)}#board{margin:0 0 1rem}#board h2{margin-top:.25rem}
+.lb td:first-child,.lb th:first-child{width:2.6rem;padding-left:.6rem;color:var(--dim)}.lb .on{font-weight:600}.lb td:nth-child(n+3){color:var(--dim)}.lb td.on{color:var(--ink)}.lb td,.lb th{white-space:nowrap}.lb td:nth-child(2){white-space:normal;overflow-wrap:anywhere}.lb .me td{background:var(--soft);font-weight:600;color:var(--ink)}.lb button{min-height:2rem;padding:0 .7rem;border:0;border-radius:.45rem;background:var(--soft)}#lb-track{grid-column:3}#board{margin:.75rem 0 1rem}.lb+.f,.lb+.warn{margin-top:.6rem}
 #d-pid .grid input{padding:0 2px;text-align:center;appearance:textfield;-moz-appearance:textfield}#d-pid .grid input::-webkit-inner-spin-button{display:none}
 .rt{display:grid;grid-template-columns:3fr 2fr;gap:2.5rem;align-items:center;padding:.5rem 0 .75rem}#curve{width:100%;height:auto;font:500 11px Barlow,sans-serif}progress{width:100%;accent-color:var(--ink)}
 summary{min-height:3.5rem;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-weight:600;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"";width:.55rem;height:.55rem;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-.25rem .35rem 0 0}details[open]>summary::after{transform:rotate(225deg);margin-top:.25rem}details{border-top:1px solid var(--line);margin-top:.35rem}details+details{margin-top:0}details[open]{padding-bottom:.5rem}
@@ -63,8 +63,8 @@ dl{display:flex;gap:3.5rem;margin:.75rem 0 1rem}dt{font-size:.9rem;color:var(--d
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 1rem;padding-top:.9rem}h1{font-size:2rem}#radio{order:3;width:100%}nav{gap:0;justify-content:space-between}nav button{font-size:1rem}}
 @media(max-height:560px) and (min-width:561px){header{padding:.5rem var(--pad) 0}h1{font-size:1.6rem}nav button{min-height:2.75rem;font-size:1rem}#body{padding-top:.6rem}.tracks{grid-template-columns:repeat(4,1fr)}.trk svg{height:3.75rem;margin-bottom:.25rem}.trk span{padding:.5rem 1rem .3rem}.stick{padding-top:.4rem}.stick button,.big button{min-height:2.9rem}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>8.3</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
-<nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
+<main id="menu"><header><h1>Five Inch<small>8.6</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
+<nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button><button data-t="board">Leaderboard</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
 <script>
 /* ===== Flight model =====================================================
@@ -1366,7 +1366,7 @@ const Sound = {
 </script>
 <script>
 /* ===== Race session, OSD, settings and the frame loop ===================== */
-const CFG_DEFAULTS = { track: 'champs', foes: 2, pace: 'club', laps: 3, ghost: true, pro: true, line: true, glow: true, zones: true, solid: true, mode: 'auto', respawn: true, fov: 128, lens: 90, wide: false, props: 'blue', name: '', cross: true, extra: false, feed: 0, grass: 2, size: 0, res: 100, fps: 0, auto: true, predict: 1, owner: '', board: false, lowlat: self === top, stats: false, vol: 50, full: true };
+const CFG_DEFAULTS = { track: 'champs', foes: 2, pace: 'club', laps: 3, ghost: true, pro: true, line: true, glow: true, zones: true, solid: true, mode: 'auto', respawn: true, fov: 128, lens: 90, wide: false, props: 'blue', name: '', cross: true, extra: false, feed: 0, grass: 2, size: 0, res: 100, fps: 0, auto: true, predict: 1, owner: '', board: false, by: 'lap', lowlat: self === top, stats: false, vol: 50, full: true };
 const PICS = [2160, 1440, 1080, 900, 720, 540]; // picture heights to choose from; 0 = as many lines as the screen has
 function screenPx() { const d = devicePixelRatio || 1; return cfg.full ? [Math.round(screen.width * d), Math.round(screen.height * d)] : [Math.round(innerWidth * d), Math.round(innerHeight * d)]; } // what the picture gets when flying
 const cfg = { ...CFG_DEFAULTS, ...Store.get('cfg', {}) }, quadCfg = { ...QUAD_DEFAULTS, ...Store.get('quad', {}) }, rates = { ...RATE_DEFAULTS, ...Store.get('rates', {}) }, pids = { ...PID_DEFAULTS, ...Store.get('pids', {}) };
@@ -1416,7 +1416,7 @@ class Run {
     this.restart();
   }
   restart() {
-    this.next = 0; this.cnt = 0; this.fin = null; this.lapN = 0; this.lapT = null; this.t0 = null; this.splits = []; this.delta = null; this.laps = []; this.done = false; this.rec = null; this.phase = this.race ? 'grid' : 'free'; this.goAt = null; this.pads(true); const s = track.slots[0]; this.q.used = 0; this.place(s.x, s.y, s.z, s.yaw);
+    this.next = 0; this.cnt = 0; this.fin = null; this.lapN = 0; this.lapT = null; this.t0 = null; this.splits = []; this.delta = null; this.row = []; this.foul = false; this.lapQ = ''; this.more = null; this.laps = []; this.done = false; this.rec = null; this.phase = this.race ? 'grid' : 'free'; this.goAt = null; this.pads(true); const s = track.slots[0]; this.q.used = 0; this.place(s.x, s.y, s.z, s.yaw);
     for (const f of this.foes) { const s = track.slots[f.slot]; f.q.reset(s.x, s.y, s.z, s.yaw, 0); f.q.armed = true; f.q.pinned = true; f.p.place(track.path.pass[0] - track.back / track.path.ds); f.next = 0; f.cnt = 0; f.lap = 0; f.fin = null; f.stuck = 0; f.laps = []; f.lt = null; f.at = this.t; f.down = 0; }
   }
   place(x, y, z, yaw, tilt = 0) { const u = this.q.used; this.q.reset(x, y, z, yaw, tilt); this.q.used = u; this.q.pinned = true; this.wait = true; this.waitT = this.t; this.dead = 0; this.flip = 0; this.f1.fill(0); this.f2.fill(0); }
@@ -1457,13 +1457,13 @@ class Run {
   }
   gates(x, y, z) {
     const q = this.q, p = track.passes[this.next], c = crossed(p, x, y, z, q.px, q.py, q.pz, cfg.solid ? .03 : .4); if (!c) return; if (c < 0) { if (this.t - (this.missT || -9) > 1) { this.missT = this.t; this.say('MISSED ' + p.label, 1.3, 3); } return; }
-    if (this.phase == 'count') return; const N = track.passes.length, T = this.t;
+    if (this.phase == 'count') return; const N = track.passes.length, T = this.t; if (Board.why() || (this.lapQ && this.lapQ != quadCfg.build)) this.foul = true; // a setting that makes it easier counts for the whole lap
     if (this.next == 0) {
       if (this.lapT != null) {
-        const L = T - this.lapT; this.laps.push(L); const b = this.best, pb = !b || L < b.t; this.lapN++; const place = Board.lap(L); this.say('LAP ' + fmt(L) + (b ? ' ' + (L < b.t ? '-' : '+') + Math.abs(L - b.t).toFixed(3) : '') + place, 2.4, pb || place ? 2 : 0);
+        const L = T - this.lapT; this.laps.push(L); const b = this.best, pb = !b || L < b.t; this.lapN++; const { place = '', three = '' } = Board.lap(L, this); if (three) this.more = { s: three, t: T + 3 }; this.say('LAP ' + fmt(L) + (b ? ' ' + (L < b.t ? '-' : '+') + Math.abs(L - b.t).toFixed(3) : '') + place, 2.4, pb || place ? 2 : 0);
         if (pb) { this.best = { t: L, s: [...this.splits, L], g: this.pack() }; Store.set('best.' + cfg.track, this.best); Sound.beep(1046, .07); Sound.beep(1318, .07, .22, .09); Sound.beep(1568, .16, .22, .18); } else { Sound.beep(880, .08); Sound.beep(880, .08, .22, .13); }
       } else { Sound.beep(880, .1); if (this.race) this.say('HOLESHOT ' + fmt(T - this.t0), 1.3); }
-      this.lapT = T; this.splits = []; this.rec = []; if (this.race && this.lapN >= cfg.laps && !this.done) { this.done = true; this.fin = T - this.t0; setTimeout(() => finish(this), 1500); }
+      this.lapT = T; this.splits = []; this.rec = []; this.lapQ = quadCfg.build; this.foul = !!Board.why(); if (this.race && this.lapN >= cfg.laps && !this.done) { this.done = true; this.fin = T - this.t0; setTimeout(() => finish(this), 1500); }
     } else { const s = T - this.lapT; this.splits.push(s); const b = (cfg.pro && track.def.pro || this.best)?.s?.[this.splits.length - 1]; this.delta = this.lapT != null && b != null ? { d: s - b, t: T + 1.6 } : null; Sound.beep(1500, .025, .1); }
     this.next = (this.next + 1) % N; this.cnt++; this.pads(false);
   }
@@ -1494,7 +1494,7 @@ function drawOsd(r, fps) {
   const T = r.lapT != null ? r.t - r.lapT : 0; O.right(1, fmt(T).slice(0, -1)); if (r.race) { O.right(2, 'LAP ' + Math.min(cfg.laps, r.lapN + 1) + '/' + cfg.laps); if (r.foes.length && r.t0 != null) O.right(3, 'P' + r.pos() + '/' + (r.foes.length + 1), r.pos() == 1 ? 2 : 0); } else O.right(2, 'BEST ' + fmt(r.best?.t)); if (cfg.pro && track.def.pro) O.right(r.race ? 4 : 3, (track.def.who || 'PRO') + ' ' + fmt(track.def.pro.t), 3);
   r.laps.slice(-4).forEach((l, i, a) => O.put(1, 1 + i, 'L' + (r.laps.length - a.length + i + 1) + ' ' + fmt(l), r.best && l <= r.best.t ? 2 : 0));
   const m = Math.floor(R / 2); if (wide && cfg.cross) O.put(C / 2 - 1.5, m, String.fromCharCode(144, 145, 146)); if (r.delta && r.t < r.delta.t) O.mid(1, (r.delta.d < 0 ? '-' : '+') + Math.abs(r.delta.d).toFixed(3), r.delta.d < 0 ? 2 : 1);
-  let w = '', k = 0; if (r.t < r.msgT) { w = r.msg; k = r.msgK; } else if (q.crashed) w = ''; else if (r.wait) { if (r.phase == 'grid' || r.t - r.waitT > 2.5) w = 'THROTTLE LOW TO ARM'; k = 3; } else if (r.phase == 'count') { w = r.goAt - r.t > 1.4 ? 'ARMED' : 'STAND BY'; k = 3; } else if (q.pinned) w = 'READY'; if (w) O.mid(m + 3, w, k); if (lowv && !q.pinned && !q.crashed) O.mid(R - 3, cell < 3.2 ? 'LAND NOW' : 'LOW BATTERY', cell < 3.2 ? 1 : 0);
+  let w = '', k = 0; if (r.t < r.msgT) { w = r.msg; k = r.msgK; } else if (q.crashed) w = ''; else if (r.wait) { if (r.phase == 'grid' || r.t - r.waitT > 2.5) w = 'THROTTLE LOW TO ARM'; k = 3; } else if (r.phase == 'count') { w = r.goAt - r.t > 1.4 ? 'ARMED' : 'STAND BY'; k = 3; } else if (q.pinned) w = 'READY'; if (w) O.mid(m + 3, w, k); if (r.more && r.t < r.more.t && !q.crashed) O.mid(m + 4, r.more.s, 2); if (lowv && !q.pinned && !q.crashed) O.mid(R - 3, cell < 3.2 ? 'LAND NOW' : 'LOW BATTERY', cell < 3.2 ? 1 : 0);
   if (cfg.stats && fps) O.mid(R - 1, fps);
 }
 
@@ -1772,60 +1772,73 @@ const MyTracks = {
 </script>
 <script>
 /* ===== Leaderboard =========================================================
-   Every pilot who joins keeps one letter in the track mailbox: his name and his best lap on each track. laps_<packed list>. The mailbox lets a new letter with the same name from the
+   Every pilot who joins keeps one letter in the track mailbox: his name and, for each track, his best lap, his best three laps in a row, both in ms and with the quad, and how many laps he has flown.
+   laps_<packed list>. The mailbox lets a new letter with the same name from the
    same sim take the place of the old one, so a pilot never takes more than one place. Only laps flown since joining was possible count, and only on tracks that everybody has. */
 const SEASON = 1; // a new number starts all boards again, for when the quads fly differently and old laps no longer compare
 const QUAD_NAMES = { champ: 'Stock', hq: 'Milder', drip: 'Drippuh', mrsim: 'MRSIM Q', bbq: 'Black Box Quad' };
 const Board = {
-  GAP: 12 * 60e3, busy: false, err: '',
+  GAP: 12 * 60e3, SLOW: 30 * 60e3, busy: false, err: '',
   laps() { const L = Store.get('laps', null); return L?.s == SEASON && L.l ? L.l : {}; },
   /* a track is known to everyone by its id: the built-in ones and the shared ones. A track of your own has no board */
   key(d = track?.def) { return !d || d.own ? '' : d.id; },
   name: () => String(cfg.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 18),
   /* what would make a lap easier than for the others */
   why() { return quadCfg.drag < 100 ? 'the drag is below 100%' : quadCfg.grav < 100 ? 'the gravity is below 100%' : quadCfg.mass < 450 ? 'the quad is lighter than 450 g' : quadCfg.kv > 2200 ? 'the motors are above 2200 KV' : !cfg.solid ? '“Bounce off gates” is off' : ''; },
-  /* called for every lap. Returns the place it gives, if there is anyone to compare with */
-  lap(t) {
-    const k = this.key(), ms = Math.round(t * 1000); if (!k || !MyTracks.live() || this.why() || !(ms >= 1000 && ms < 6e5)) return ''; const l = this.laps(); if (l[k] && l[k][0] <= ms) return '';
-    l[k] = [ms, quadCfg.build]; Store.set('laps', { s: SEASON, l }); Store.set('lapsnew', 1); if (!cfg.board) return ''; const R = this.rows(k), i = R.findIndex(r => r.me); return R.length > 1 ? ' P' + (i + 1) : '';
+  /* called for every lap, with the flight it belongs to. Three in a row are three laps that count, right after each other in one flight and with one quad. Returns what to say about it: the place, and the new time for three */
+  lap(t, r) {
+    const k = this.key(), ms = Math.round(t * 1000), q = quadCfg.build, row = r.row ??= []; if (!k || !MyTracks.live() || !(ms >= 1000)) { row.length = 0; return {}; }
+    const l = this.laps(), o = [0, '', 0, '', 0].map((v, i) => l[k]?.[i] ?? v); l[k] = o; o[4]++; Store.set('laps', { s: SEASON, l }); Store.set('lapscnt', 1); // every whole lap is counted, also one whose time doesn't count
+    if (r.foul || this.why() || ms >= 6e5) { row.length = 0; return {}; }
+    if (row[0]?.[1] != q) row.length = 0; row.push([ms, q]); if (row.length > 3) row.shift(); const sum = row.length == 3 ? row.reduce((a, v) => a + v[0], 0) : 0, one = !o[0] || ms < o[0], three = sum > 0 && (!o[2] || sum < o[2]); if (!one && !three) return {};
+    if (one) [o[0], o[1]] = [ms, q]; if (three) [o[2], o[3]] = [sum, q]; Store.set('laps', { s: SEASON, l }); Store.set('lapsnew', 1);
+    const place = by => { if (!cfg.board) return ''; const R = this.rows(k, by).filter(v => by == 'lap' ? v.t : v.t3); return R.length > 1 ? ' P' + (R.findIndex(v => v.me) + 1) : ''; }; return { place: one ? place('lap') : '', three: three ? 'BEST 3 LAPS ' + fmt(sum / 1000) + place('three') : '' };
   },
   /* the letters of the others, as they came with the last answer */
   async read(L) {
     const out = []; for (const m of L) { const x = await unpack(m.z.slice(5)); if (!x) continue; try {
       const j = JSON.parse(x), l = {}; if (j.s != SEASON || typeof j.p != 'string') continue; const p = j.p.toUpperCase().replace(/[^ -~]/g, '').replace(/\s+/g, ' ').trim().slice(0, 18); if (!p) continue;
-      for (const [k, v] of Object.entries(j.l || {}).slice(0, 150)) if (/^[\w-]{1,60}$/.test(k) && Array.isArray(v) && Number.isInteger(v[0]) && v[0] >= 1000 && v[0] < 6e5) l[k] = [v[0], QUAD_NAMES[v[1]] ? v[1] : '']; out.push({ id: m.id, p, l });
+      for (const [k, v] of Object.entries(j.l || {}).slice(0, 150)) if (/^[\w-]{1,60}$/.test(k) && Array.isArray(v)) { const I = (n, lo, hi) => Number.isInteger(n) && n >= lo && n < hi, t = I(v[0], 1000, 6e5), t3 = t && I(v[2], 3 * v[0], 18e5), n = I(v[4], 1, 1e6) ? v[4] : 0; if (t || n) l[k] = [t ? v[0] : 0, t && QUAD_NAMES[v[1]] ? v[1] : '', t3 ? v[2] : 0, t3 && QUAD_NAMES[v[3]] ? v[3] : '', n]; } out.push({ id: m.id, p, l });
     } catch { /* not a list of laps */ } }
     const was = JSON.stringify(Store.get('board', [])); Store.set('board', out); if (was != JSON.stringify(out)) this.draw();
   },
-  rows(k) {
-    const me = Store.get('lapsid', ''), N = new Map(), put = (p, v, id, mine) => { const o = N.get(p); if (o) { o.ids.push(id); if (mine) o.me = true; if (v[0] >= o.t) return; } N.set(p, { p, t: v[0], q: v[1], ids: o ? o.ids : [id], me: mine || o?.me }); };
-    for (const m of Store.get('board', [])) if (m.id != me && m.l[k]) put(m.p, m.l[k], m.id, false); const v = cfg.board && this.name() && this.laps()[k]; if (v) put(this.name().toUpperCase(), v, me, true); return [...N.values()].sort((a, b) => a.t - b.t);
+  /* everybody's times on a track, in the order of the best lap, of the best three or of how many laps. The same name on two computers is one pilot */
+  rows(k, by = cfg.by) {
+    const me = Store.get('lapsid', ''), N = new Map(), put = (p, v, id, mine) => { let o = N.get(p); if (!o) N.set(p, o = { p, t: 0, q: '', t3: 0, q3: '', n: 0, ids: [], me: false }); o.ids.push(id); if (mine) o.me = true; o.n += v[4] || 0; if (v[0] && (!o.t || v[0] < o.t)) { o.t = v[0]; o.q = v[1]; } if (v[2] && (!o.t3 || v[2] < o.t3)) { o.t3 = v[2]; o.q3 = v[3]; } };
+    for (const m of Store.get('board', [])) if (m.id != me && m.l[k]) put(m.p, m.l[k], m.id, false); const v = cfg.board && this.name() && this.laps()[k]; if (v) put(this.name().toUpperCase(), v, me, true); const T = v => v || 1e9; return [...N.values()].sort((a, b) => (by == 'three' ? T(a.t3) - T(b.t3) : by == 'laps' ? b.n - a.n : 0) || T(a.t) - T(b.t) || b.n - a.n);
   },
   /* send your letter if there is something new. Not after every lap: the mailbox takes 30 letters an hour from everybody together */
+  due() { const age = Date.now() - Store.get('lapsat', 0); return cfg.board && (Store.get('lapsnew', 0) && age >= this.GAP || Store.get('lapscnt', 0) && age >= this.SLOW); }, // a new best time soon, only a higher number of laps less often
   async sync(now = false) {
-    if (this.busy || !MyTracks.live() || !cfg.board || !this.name() || !Store.get('lapsnew', 0) || !Object.keys(this.laps()).length) return; if (!now && Date.now() - Store.get('lapsat', 0) < this.GAP) return;
-    this.busy = true; try {
-      Store.set('lapsnew', 0); const r = await MyTracks.post({ do: 'add', name: '~laps', z: 'laps_' + await pack(JSON.stringify({ s: SEASON, p: this.name(), l: this.laps() })) }); Store.set('lapsid', r.id); Store.set('lapsat', Date.now()); this.err = '';
-    } catch (e) { Store.set('lapsnew', 1); Store.set('lapsat', Date.now() - this.GAP / 2); this.err = e.message; } this.busy = false; this.draw();
+    if (this.busy || !MyTracks.live() || !cfg.board || !this.name() || !Object.keys(this.laps()).length || !(now || this.due())) return;
+    const was = ['lapsnew', 'lapscnt'].map(k => [k, Store.get(k, 0)]); this.busy = true; try {
+      for (const [k] of was) Store.set(k, 0); const r = await MyTracks.post({ do: 'add', name: '~laps', z: 'laps_' + await pack(JSON.stringify({ s: SEASON, p: this.name(), l: this.laps() })) }); Store.set('lapsid', r.id); Store.set('lapsat', Date.now()); this.err = '';
+    } catch (e) { for (const [k, v] of was) if (v) Store.set(k, v); Store.set('lapsat', Date.now() - this.GAP / 2); this.err = e.message; } this.busy = false; this.draw();
   },
   async join() { if (!this.name()) return; cfg.board = true; saveAll(); Store.set('lapsnew', 1); this.draw(); this.sync(true); },
   async leave() { cfg.board = false; saveAll(); const id = Store.get('lapsid', ''); this.draw(); if (id) try { await MyTracks.post({ do: 'remove', id }); Store.set('lapsid', ''); } catch (e) { UI.note(e.message); } this.draw(); },
   async drop(ids) { try { for (const id of ids) await MyTracks.post({ do: 'remove', id, owner: cfg.owner || '' }); } catch (e) { UI.note(e.message); } this.draw(); },
   /* in the menu: look for new laps of the others now and then, and send your own */
-  tick() { if (mode != 'menu' || !MyTracks.live() || document.hidden) return; const t = Date.now(); if (t - (this.seen || 0) < 90e3) return; this.seen = t; if (Store.get('lapsnew', 0) && cfg.board && t - Store.get('lapsat', 0) >= this.GAP) this.sync(); else MyTracks.check(); },
+  tick(gap = 90e3) { if (mode != 'menu' || !MyTracks.live() || document.hidden) return; const t = Date.now(); if (t - (this.seen || 0) < gap) return; this.seen = t; if (this.due()) this.sync(); else MyTracks.check(); },
+  /* the Leaderboard tab: which track, which order, and under it the times */
+  view: '',
+  tab() {
+    this.view = cfg.track; if (!MyTracks.live()) return '<h2>This needs the newest app</h2><p>The app on this computer is an older one that cannot send your laps. Install the newest Five Inch once, over the old one. Your settings and times stay.</p>';
+    return `<div class="f hand"><label for="lb-track">Track</label><select id="lb-track">${TRACK_DEFS.map(t => `<option value="${h(t.id)}"${t.id == this.view ? ' selected' : ''}>${h(t.name)}</option>`).join('')}</select></div>${UI.field(UI.seg('cfg', 'by', 'Order by', [['lap', 'Best lap'], ['three', 'Best 3 in a row'], ['laps', 'Laps']]))}<section id="board">${this.html()}</section>`;
+  },
   html() {
-    if (!MyTracks.live()) return ''; const d = TRACK_DEFS.find(t => t.id == cfg.track), k = this.key(d); if (!k) return '<h2>Leaderboard</h2><p>Share this track with everyone to get a leaderboard for it.</p>';
-    const R = this.rows(k), i = R.findIndex(r => r.me), top = R.slice(0, this.all == k ? 99 : 8), best = R[0]?.t, w = this.why(), row = (r, n) => `<tr class="${r.me ? 'me' : ''}"><td>${n + 1}<td>${h(r.p)}<td>${fmt(r.t / 1000)}<td>${n ? '+' + ((r.t - best) / 1000).toFixed(3) : ''}<td>${QUAD_NAMES[r.q] || ''}${cfg.owner && !r.me ? `<td><button data-a="ldrop" data-n="${n}">Remove</button>` : ''}</tr>`;
-    return `<h2>Leaderboard</h2>${R.length ? `<table class="lb"><tr><th><th>Pilot<th>Best lap<th>Behind<th>Quad${cfg.owner ? '<th>' : ''}</tr>${top.map(row).join('')}${i >= top.length ? row(R[i], i) : ''}</table>${R.length > top.length && this.all != k ? `<div class="go"><button data-a="lall">Show all ${R.length}</button></div>` : ''}` : `<p>No laps on ${h(d.name)} yet. ${cfg.board ? 'Fly one!' : ''}</p>`}
-${w ? `<p class="warn">Your laps don’t count now, because ${w}.</p>` : ''}${cfg.board && this.err ? `<p>Your new laps are not sent yet. ${/full/.test(this.err) ? h(this.err) : 'They go out by themselves later.'}</p>` : ''}
-${!this.name() ? `<div class="f bind"><span>You are not on the leaderboard yet<small>Put in a pilot name first, in the Video tab</small></span><button data-a="lname">Put in a name</button></div>` : cfg.board ? `<div class="f bind"><span>You fly as ${h(this.name().toUpperCase())}<small>Your pilot name from the Video tab. Everyone sees it with your best laps</small></span><button data-a="lleave">Leave the leaderboard</button></div>` : `<div class="f bind"><span>Join as ${h(this.name().toUpperCase())}<small>Your pilot name from the Video tab. Everyone with the sim will see it with your best laps</small></span><button data-a="ljoin">Join the leaderboard</button></div>`}`;
+    const d = TRACK_DEFS.find(t => t.id == this.view), k = this.key(d), by = cfg.by, w = this.why(), T = v => v ? fmt(v / 1000) : '–', R = this.shown = k ? this.rows(k) : [], val = r => by == 'three' ? r.t3 : by == 'laps' ? r.n : r.t, on = b => by == b ? ' class="on"' : '';
+    const row = (r, n) => { return `<tr class="${r.me ? 'me' : ''}"><td>${val(r) ? n + 1 : '–'}<td>${h(r.p)}<td${on('lap')}>${T(r.t)}<td${on('three')}>${T(r.t3)}<td${on('laps')}>${r.n || '–'}<td>${QUAD_NAMES[by == 'three' ? r.q3 : r.q] || ''}${cfg.owner ? `<td>${r.me ? '' : `<button data-a="ldrop" data-n="${n}">Remove</button>`}` : ''}</tr>`; };
+    const me = !this.name() ? `<div class="f bind"><span>You are not on the leaderboard yet<small>Put in a pilot name first, in the Video tab</small></span><button data-a="lname">Put in a name</button></div>` : cfg.board ? `<div class="f bind"><span>You fly as ${h(this.name().toUpperCase())}<small>Your pilot name from the Video tab. Everyone sees it with your best laps</small></span><button data-a="lleave">Leave the leaderboard</button></div>` : `<div class="f bind"><span>Join as ${h(this.name().toUpperCase())}<small>Your pilot name from the Video tab. Everyone with the sim will see it with your best laps</small></span><button data-a="ljoin">Join the leaderboard</button></div>`;
+    return `${!k ? '<p>Share this track with everyone to get a leaderboard for it.</p>' : R.length ? `<table class="lb"><tr><th><th>Pilot<th>Best lap<th>Best 3 in a row<th>Laps<th>Quad${cfg.owner ? '<th>' : ''}</tr>${R.map(row).join('')}</table>` : `<p>No laps on ${h(d.name)} yet. ${cfg.board && this.name() ? 'Fly one!' : ''}</p>`}
+${w ? `<p class="warn">Your laps don’t count now, because ${w}.</p>` : ''}${cfg.board && this.err ? `<p>Your new laps are not sent yet. ${/full/.test(this.err) ? h(this.err) : 'They go out by themselves later.'}</p>` : ''}${me}`;
   },
   draw() { const e = $('board'); if (e) e.innerHTML = this.html(); },
   /* the pilot name in the Video tab was changed: the board gets the new one. No name any more: your laps go off the board */
   async renamed() { if (!cfg.board) return; if (!this.name()) { const id = Store.get('lapsid', ''); if (id) try { await MyTracks.post({ do: 'remove', id }); Store.set('lapsid', ''); } catch { /* stays until the next change */ } return; } Store.set('lapsnew', 1); if (!this.busy) this.sync(true); },
   click(a, b) {
-    if (a == 'lname') { UI.show('video'); $('f-cfg-name').focus(); } else if (a == 'ljoin') this.join(); else if (a == 'lall') { this.all = this.key(TRACK_DEFS.find(t => t.id == cfg.track)); this.draw(); } else if (a == 'lleave' || a == 'ldrop') {
-      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Really?'; return; } b.disabled = true; if (a == 'lleave') this.leave(); else this.drop(this.rows(this.key(TRACK_DEFS.find(t => t.id == cfg.track)))[+b.dataset.n].ids);
+    if (a == 'lname') { UI.show('video'); $('f-cfg-name').focus(); } else if (a == 'ljoin') this.join(); else if (a == 'lleave' || a == 'ldrop') {
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Really?'; return; } b.disabled = true; if (a == 'lleave') this.leave(); else this.drop(this.shown[+b.dataset.n].ids);
     }
   },
 };
@@ -1860,7 +1873,7 @@ ${S?.old ? '<section class="how"><h2>This needs the newest app</h2><p>The app on
       const R = UI.result, paused = mode == 'pause';
       return `${paused ? `<div class="go big"><button class="main" data-a="resume">Resume</button><button data-a="again">Restart</button><button data-a="quit">Quit</button></div>` : ''}
 ${R && !paused ? `<section class="res"><h2>${R.rows[0].me ? 'You won' : 'You finished ' + ['', '2nd', '3rd', '4th'][R.rows.findIndex(r => r.me)]}</h2><table><tr><th>Pilot<th>Time<th>Best lap</tr>${R.rows.map(r => `<tr class="${r.me ? 'me' : ''}"><td>${r.n}<td>${r.t ? fmt(r.t) : 'still flying'}<td>${fmt(r.b)}</tr>`).join('')}</table><p>Your laps: ${R.laps.map(fmt).join(', ')}</p></section>` : ''}
-${paused ? '' : `<div class="tracks" role="radiogroup" aria-label="Track">${TRACK_DEFS.map(t => { const b = Store.get('best.' + t.id, null); return `<label class="trk" title="${h(t.note)}"><input type="radio" name="trk" id="trk-${t.id}" value="${t.id}" ${t.id == cfg.track ? 'checked' : ''}><span>${UI.map(t.id)}<b>${h(t.name)}</b><em>${b ? fmt(b.t) : ''}</em></span></label>`; }).join('')}</div><section id="board">${Board.html()}</section>${UI.trackBar()}`}
+${paused ? '' : `<div class="tracks" role="radiogroup" aria-label="Track">${TRACK_DEFS.map(t => { const b = Store.get('best.' + t.id, null); return `<label class="trk" title="${h(t.note)}"><input type="radio" name="trk" id="trk-${t.id}" value="${t.id}" ${t.id == cfg.track ? 'checked' : ''}><span>${UI.map(t.id)}<b>${h(t.name)}</b><em>${b ? fmt(b.t) : ''}</em></span></label>`; }).join('')}</div>${UI.trackBar()}`}
 <div class="pair"><div class="f"><span id="cam-l">Camera angle</span><div class="step" role="group" aria-labelledby="cam-l"><button data-a="cam" data-d="-5" aria-label="Less">−</button><output id="cam-v">${quadCfg.cam}°</output><button data-a="cam" data-d="5" aria-label="More">+</button></div></div>
 ${paused ? '' : UI.field(UI.seg('cfg', 'foes', 'Opponents', [[0, '0'], [1, '1'], [2, '2'], [3, '3']]))}</div>
 ${UI.more('fly', `${UI.field(UI.seg('cfg', 'pace', 'Opponent speed', [['club', 'Club'], ['fast', 'Fast'], ['pro', 'Pro']]))}${UI.field(UI.seg('cfg', 'laps', 'Laps', [[3, '3'], [5, '5'], [10, '10']]))}${UI.field(UI.tog('cfg', 'zones', 'Rings in the gates'))}${UI.field(UI.tog('cfg', 'line', 'Racing line'))}${UI.field(UI.tog('cfg', 'glow', 'Light up the next gate'))}${UI.field(UI.tog('cfg', 'ghost', 'Ghost of my best lap'))}${UI.field(UI.tog('cfg', 'pro', 'Ghost of the pro'))}${UI.field(UI.tog('cfg', 'solid', 'Bounce off gates'))}${UI.field(UI.tog('cfg', 'respawn', 'Put me back after a crash'))}${paused || !MyTracks.live() ? '' : UI.field({ t: 'text', o: 'cfg', k: 'owner', label: 'Owner code' })}${paused || UI.mine() ? '' : '<div class="f bind"><span>Save this track<small>As an XML file</small></span><button data-a="tsave">Save</button></div><div id="txml"></div>'}
@@ -1893,6 +1906,7 @@ ${UI.more('quad', `${UI.field(UI.range('quad', 'kv', 'Motor KV', 1500, 2800, 10,
       return `<div class="sizes" role="radiogroup" aria-label="Resolution">${[0, ...PICS].filter(n => n <= Math.min(...screenPx()) * 2 || n == cfg.size).map(n => `<label class="trk"><input type="radio" name="size" id="size-${n}" data-o="cfg" data-k="size" value="${n}" ${n == cfg.size ? 'checked' : ''}><span><b>${n == 0 ? 'My screen' : n == 2160 ? '4K' : n + 'p'}</b><em id="px-${n}">${UI.size(n).join(' × ')}</em></span></label>`).join('')}</div>
 ${UI.field(UI.seg('cfg', 'wide', 'Picture', [[false, 'Goggles 4:3'], [true, 'Wide']]))}${UI.field(UI.seg('cfg', 'fps', 'FPS limit', [[0, 'Off'], [60, '60'], [90, '90'], [120, '120'], [144, '144'], [240, '240']]))}${APP ? `<div class="f" role="radiogroup" aria-label="V-sync"><span>V-sync</span><div class="seg">${[[1, 'Off'], [0, 'On']].map(([v, l]) => `<label><input type="radio" name="cap" id="cap-${v}" value="${v}" ${v == +APP.uncapped ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div><div class="go" id="capgo" hidden><button class="main" data-a="relaunch">Restart to apply</button></div></div>` : ''}${UI.field(UI.tog('cfg', 'full', 'Full screen when flying'))}${UI.field(UI.tog('cfg', 'auto', 'Lower it when the sim is slow'))}${UI.field(UI.tog('cfg', 'stats', 'Show FPS'))}`;
     },
+    board() { return Board.tab(); },
     video() {
       return `${UI.field(UI.seg('cfg', 'grass', 'Grass', [[0, 'Off'], [1, 'Low'], [2, 'Mid'], [3, 'High']]))}${UI.field(UI.seg('cfg', 'props', 'Props', [['blue', 'Blue'], ['pink', 'Pink'], ['grey', 'Grey'], ['off', 'Off']]))}${UI.field(UI.range('cfg', 'vol', 'Volume', 0, 100, 1, '%'))}${UI.field({ t: 'text', o: 'cfg', k: 'name', label: 'Pilot name', hint: MyTracks.live() ? 'Also your name on the leaderboard' : '' })}
 ${UI.more('video', `${UI.field(UI.range('cfg', 'fov', 'Field of view', 90, 150, 1, '°'))}${UI.field(UI.range('cfg', 'lens', 'Lens curve', 40, 100, 5, '%'))}${UI.field(UI.seg('cfg', 'feed', 'Video link', [[0, 'Clean'], [1, 'Digital'], [2, 'Analog']]))}${UI.field(UI.tog('cfg', 'cross', 'Show crosshair'))}${UI.field(UI.tog('cfg', 'extra', 'Show speed and height'))}${UI.field(UI.seg('cfg', 'predict', 'Cancel delay', [[0, 'Off'], [1, '1 frame'], [2, '2 frames']]))}${APP?.uncapped ? '' : UI.field(UI.tog('cfg', 'lowlat', 'Low-latency canvas', 'Turn off if the picture flickers.'))}<p>Pro laps: MCK, from the ghostline project (MIT licence, © 2026 Saqoosha). Pro arena, from the TII Racing dataset (MIT licence, © 2023 TII Racing Jetsetters).</p>`)}`;
@@ -1903,7 +1917,7 @@ ${UI.more('video', `${UI.field(UI.range('cfg', 'fov', 'Field of view', 90, 150, 
   open: new Set(), more(id, html, label = 'More') { return `<details id="d-${id}"${this.open.has('d-' + id) ? ' open' : ''}><summary>${label}</summary>${html}</details>`; }, // rarely used settings stay folded, and stay open once opened
   show(t = this.tab) { this.tab = t; this.opened = performance.now(); if (t != 'radio') { this.cal = null; Input.onbind = null; } for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-current', b.dataset.t == t); $('body').innerHTML = this.tabs[t](); $('body').scrollTop = 0; this.after(); },
   redraw() { const y = $('body').scrollTop; this.show(); $('body').scrollTop = y; document.querySelector('.how')?.scrollIntoView({ block: 'center' }); },
-  after() { if (this.tab == 'rates') this.curve(); if (this.tab == 'quad') this.perf(); if (this.cal) { this.cal.draw(this.cal); } },
+  after() { if (this.tab == 'board') Board.tick(15e3); if (this.tab == 'rates') this.curve(); if (this.tab == 'quad') this.perf(); if (this.cal) { this.cal.draw(this.cal); } },
   note(s, ms = 7000) { $('note').textContent = s; $('note').hidden = !s; clearTimeout(this.nt); this.nt = setTimeout(() => $('note').hidden = true, ms); },
   perf() { const s = stats = quadStats(model); if (!$('perf')) return; $('perf').innerHTML = [['Thrust to weight', s.twr.toFixed(1) + ':1'], ['Hover', Math.round(s.hover * 100) + '%'], ['Top speed', Math.round(s.top) + ' km/h']].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); },
   curve() {
@@ -1985,7 +1999,7 @@ async function saveTrack() {
   const a = document.createElement('a'), u = URL.createObjectURL(new Blob([x], { type: 'application/xml' })); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
 }
 const dragging = on => document.body.classList.toggle('dragging', on); addEventListener('dragover', e => { e.preventDefault(); dragging(true); if (mode != 'fly' && UI.tab != 'fly') UI.show('fly'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) dragging(false); }); addEventListener('drop', e => { e.preventDefault(); dragging(false); readTracks(e.dataTransfer?.files); });
-$('body').addEventListener('change', e => { if (e.target.id == 'f-cfg-name') { e.target.value = cfg.name; Board.renamed(); } if (e.target.id == 'tfile') { const L = [...e.target.files]; e.target.value = ''; readTracks(L); } });
+$('body').addEventListener('change', e => { if (e.target.id == 'f-cfg-name') { e.target.value = cfg.name; Board.renamed(); } if (e.target.id == 'lb-track') { Board.view = e.target.value; Board.draw(); } if (e.target.name == 'f-cfg-by') Board.draw(); if (e.target.id == 'tfile') { const L = [...e.target.files]; e.target.value = ''; readTracks(L); } });
 document.querySelector('nav').onclick = e => { const t = e.target.closest('button')?.dataset.t; if (t) UI.show(t); };
 $('radio').onclick = () => UI.show('radio');
 $('body').addEventListener('toggle', e => { const id = e.target.id; if (id) UI.open[e.target.open ? 'add' : 'delete'](id); }, true);
@@ -1998,7 +2012,7 @@ $('body').addEventListener('input', e => {
 });
 $('body').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
-  if (a?.[0] == 'l' && /^l(name|join|leave|all|drop)$/.test(a)) Board.click(a, b); else if (a == 'race' || a == 'practice') { UI.result = null; start(a == 'race'); } else if (a == 'resume') { Sound.start(); fly(); if (cfg.full) document.documentElement.requestFullscreen?.().catch(() => { }); } else if (a == 'again') { run.restart(); fly(); } else if (a == 'quit') quit();
+  if (a?.[0] == 'l' && /^l(name|join|leave|drop)$/.test(a)) Board.click(a, b); else if (a == 'race' || a == 'practice') { UI.result = null; start(a == 'race'); } else if (a == 'resume') { Sound.start(); fly(); if (cfg.full) document.documentElement.requestFullscreen?.().catch(() => { }); } else if (a == 'again') { run.restart(); fly(); } else if (a == 'quit') quit();
   else if (a == 'cal') { UI.cal = new Calibration(c => UI.drawCal(c), () => { UI.cal = null; UI.show('radio'); UI.note('Calibration saved for this radio.'); }); UI.show('radio'); } else if (a == 'calstop') { UI.cal = null; UI.show('radio'); } else if (a == 'calsave') UI.cal.finish(); else if (a == 'forget') { Input.forget(); } else if (a == 'flip') { const m = structuredClone(Input.map), k = e.target.closest('button').dataset.k; m[k].s *= -1; UI.byHand(m); } else if (a == 'spring') { const m = structuredClone(Input.map); m.center = !m.center; m.dead = m.center ? 6 : 0; UI.byHand(m); }
   else if (a == 'bind') { const k = b.dataset.k; b.textContent = 'Flip it now'; Input.onbind = { k, done: r => { Input.save({ ...Input.map, [k]: r }); UI.show('radio'); } }; }
   else if (a == 'dump') { const r = readDump($('dump').value); if (!r.n) UI.note('No rates or PIDs found in that text. Copy the whole CLI dump.'); else { saveAll(); if (run) run.q.setup(model, pids); UI.show('rates'); UI.note(r.text); } }
@@ -2013,7 +2027,7 @@ for (const [id, a, b] of [['tl', 2, 3], ['tr', 0, 1]]) { const el = $(id), k = e
 $('t-reset').onclick = () => act('reset'); $('t-menu').onclick = pause;
 
 (async () => {
-  MyTracks.load(); UI.show('fly'); try { await Promise.race([Promise.all([document.fonts.load("800 100px 'Barlow Condensed'"), document.fonts.load("700 70px 'JetBrains Mono'")]), new Promise(r => setTimeout(r, 1800))]); } catch { }
+  document.querySelector('nav [data-t=board]').hidden = !APP; MyTracks.load(); UI.show('fly'); try { await Promise.race([Promise.all([document.fonts.load("800 100px 'Barlow Condensed'"), document.fonts.load("700 70px 'JetBrains Mono'")]), new Promise(r => setTimeout(r, 1800))]); } catch { }
   if (APP) { if (document.readyState != 'complete') await new Promise(r => addEventListener('load', r, { once: true })); await new Promise(r => setTimeout(r, 350)); } // the installed app asks right after loading whether this version works, and drops it if the answer does not come before the window is closed. Building the track keeps the page busy, so answer first
   try { gfx = new Gfx($('gl'), cfg.lowlat && !APP?.uncapped); loadTrack(cfg.track); } catch (e) { $('load').textContent = 'The 3D view could not start: ' + e.message + ' Check that hardware acceleration is on.'; return; }
   $('gl').addEventListener('webglcontextlost', e => { e.preventDefault(); gfx.lost = true; pause(); UI.note('The graphics card reset. Rebuilding the picture.'); });
