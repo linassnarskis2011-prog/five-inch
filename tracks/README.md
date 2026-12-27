@@ -26,3 +26,21 @@ Also: shelter, tent, block, car, van, goal, pole, lamp, bench, table, cone. Some
 ## Other gates
 
 Any gate can have its own size: `size="7x6"`, `size="200x180 cm"`. New ones are `hoop` (round, `size="2 m"`), `arch` (`size="4x3 m"`) and a `ladder` with `levels="2"` to `"4"`.
+
+## Your own gates, out of beams
+
+`beam="0.2"` on a `gate`, `raised` or `dive` makes it a frame of beams that thick (in metres), in any color. `height` is its lower edge, `shape="hex"` gives it six sides.
+
+```xml
+<gate id="A" x="0" y="0" heading="0" size="2x2 m" beam="0.2" color="#ff8800" height="0.5"/>
+<gate id="B" x="0" y="12" heading="0" size="2x2 m" beam="0.2" color="#00aaff" shape="hex"/>
+```
+
+In `<scenery>`, `<beam>` is one free beam, slab or ramp. Its size is across x along x up, `height` is its middle, `pitch` lifts the far end and `roll` lowers the right side. `<paint>` is a flat color on the grass; a second ring cuts a hole in it.
+
+```xml
+<beam x="5" y="9" height="3" size="6x0.2x0.2" heading="20" pitch="0" roll="0" color="#9900ff"/>
+<paint color="#cc0000" points="0,0 9,0 9,5; 2,2 4,2 4,4"/>
+```
+
+These need Five Inch 8.3 or newer.

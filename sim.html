@@ -63,7 +63,7 @@ dl{display:flex;gap:3.5rem;margin:.75rem 0 1rem}dt{font-size:.9rem;color:var(--d
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 1rem;padding-top:.9rem}h1{font-size:2rem}#radio{order:3;width:100%}nav{gap:0;justify-content:space-between}nav button{font-size:1rem}}
 @media(max-height:560px) and (min-width:561px){header{padding:.5rem var(--pad) 0}h1{font-size:1.6rem}nav button{min-height:2.75rem;font-size:1rem}#body{padding-top:.6rem}.tracks{grid-template-columns:repeat(4,1fr)}.trk svg{height:3.75rem;margin-bottom:.25rem}.trk span{padding:.5rem 1rem .3rem}.stick{padding-top:.4rem}.stick button,.big button{min-height:2.9rem}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>8.2</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>8.3</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
 <script>
@@ -373,6 +373,12 @@ class Quad {
       for (let k = 0; k < near.length; k++) {
         const b = near[k]; if (b.off) continue; const dx = R.px + ox - b.x, dy = R.py + oy - b.y, dz = R.pz + oz - b.z;
         if (b.r) { const d = Math.sqrt(dx * dx + dy * dy + dz * dz), s = b.r + rad; if (d < s && d > 1e-6) R.contact(ox, oy, oz, dx / d, dy / d, dz / d, Math.min(0.05, s - d), b.id > 0); continue; }
+        const m = b.m; if (m) { // turned any way
+          const x = m[0] * dx + m[1] * dy + m[2] * dz, y = m[3] * dx + m[4] * dy + m[5] * dz, z = m[6] * dx + m[7] * dy + m[8] * dz, ax = b.hx - Math.abs(x), ay = b.hy - Math.abs(y), az = b.hz - Math.abs(z); if (ax < -rad || ay < -rad || az < -rad) continue;
+          let nx = ax < 0 ? x - Math.sign(x) * b.hx : 0, ny = ay < 0 ? y - Math.sign(y) * b.hy : 0, nz = az < 0 ? z - Math.sign(z) * b.hz : 0, d = Math.sqrt(nx * nx + ny * ny + nz * nz), deep = rad - d; if (deep <= 0) continue;
+          if (d < 1e-6) { if (ay <= ax && ay <= az) { ny = y < 0 ? -1 : 1; deep = ay + rad; } else if (ax <= az) { nx = x < 0 ? -1 : 1; deep = ax + rad; } else { nz = z < 0 ? -1 : 1; deep = az + rad; } d = 1; } nx /= d; ny /= d; nz /= d;
+          const wx = m[0] * nx + m[3] * ny + m[6] * nz, wy = m[1] * nx + m[4] * ny + m[7] * nz, wz = m[2] * nx + m[5] * ny + m[8] * nz; R.contact(ox - wx * rad * .5, oy - wy * rad * .5, oz - wz * rad * .5, wx, wy, wz, deep, b.id > 0); continue;
+        }
         const lx = b.c * dx + b.s * dz, lz = -b.s * dx + b.c * dz; // into the box's axes
         const qx = lx < -b.hx ? -b.hx : lx > b.hx ? b.hx : lx, qy = dy < -b.hy ? -b.hy : dy > b.hy ? b.hy : dy, qz = lz < -b.hz ? -b.hz : lz > b.hz ? b.hz : lz;
         let ex = lx - qx, ey = dy - qy, ez = lz - qz, d2 = ex * ex + ey * ey + ez * ez;
@@ -560,7 +566,7 @@ const TRACK_DEFS = [
 function heading(d) { return [Math.sin(d * RAD), 0, -Math.cos(d * RAD)]; }
 
 function buildTrack(def) {
-  const B = SIZES[def.size] || def.size, hole = def.hole, boxes = [], solids = [], structs = {}, passes = [], knots = []; let gid = 0, W, H, CW, PR, FO; const fit = s => { [W, H] = s; CW = RIM.CW * rim(W); PR = RIM.PR * rim(W); FO = RIM.FO * rim(W); }, usual = hole ? [hole, hole] : B; fit(usual); // the opening and its frame. An object may bring its own size, as the 7th entry
+  const B = SIZES[def.size] || def.size, hole = def.hole, bars = [], boxes = [], solids = [], structs = {}, passes = [], knots = []; let gid = 0, W, H, CW, PR, FO; const fit = s => { [W, H] = s; CW = RIM.CW * rim(W); PR = RIM.PR * rim(W); FO = RIM.FO * rim(W); }, usual = hole ? [hole, hole] : B; fit(usual); // the opening and its frame. An object may bring its own size, as the 7th entry
   // hole: smaller gates on a track laid out for bigger ones. They hang on legs, each in the middle of where the big opening was, so distances and heights stay
   const BF = RIM.FO * rim(B[0]), BO = B[0] / 2 + BF, MID = [B[1] / 2, B[1] * 1.5 + BF], TOP = [B[1] + BF, 2 * (B[1] + BF)];
   // box: centre, half size, heading; kind chooses the printed panel
@@ -608,6 +614,10 @@ function buildTrack(def) {
       }; return T;
     }, Q = plane(yaw), E = W / 2 + FO - PR, hang = (q, i, side, top, word) => { const y0 = MID[i] - H / 2; for (const s of [-1, 1]) q.leg(s * E, y0); q.sill(y0, top); q.frame(y0, side, top, { word }); if (!i) { const b = (y0 - 2 * PR - .015 - CW) / 2; q.cloth(0, b, W / 2 + CW, b, top, 'blank'); q.hit(0, b, W / 2 + FO, b); } }, UP = H + FO, legs = y => { for (const s of [-1, 1]) Q.leg(s * E, y); }; // UP: the upper opening of a ladder starts on the lower gate's beam
     const single = (y0, o) => { Q.frame(y0, mixed ? WHITE : A, A, o); st.levels.push(y0 + H / 2); }, ladder = (q, lo, lt, hi, ht, o = {}) => { q.frame(0, lo, lt, { ...o, ground: true }); q.frame(UP, hi, ht, o); };
+    if (d[7]) { // a frame of thick beams: four, or six for a hexagon. It can hang at any height, or lie flat
+      const { b, k, c } = d[7], tint = paint(c, A), flat = kind == 'dive', y = flat ? d[4] : d[4] + H / 2, f = heading(yaw), bar = (u, v, len, a) => { const o = turned({ x: x + r[0] * u - (flat ? f[0] * v : 0), y: y + (flat ? 0 : v), z: z + r[1] * u - (flat ? f[2] * v : 0), hx: len / 2, hy: b / 2, hz: b / 2, tint, kind: 'plain', id: G, st: .35 }, yaw, flat ? 90 : 0, a); if (bars.some(q => Math.hypot(q.x - o.x, q.y - o.y, q.z - o.z) < .08 && Math.abs(q.hx - o.hx) < .2 && Math.abs(q.m[0] * o.m[0] + q.m[1] * o.m[1] + q.m[2] * o.m[2]) > .99)) return; bars.push(o); boxes.push(o); solids.push(o); };
+      if (flat) st.y = y; else st.levels.push(y); if (!b) continue; if (k == 'hex') for (let i = 0; i < 6; i++) { const a = i * 60; bar(Math.sin(a * RAD) * (H + b) / 2, Math.cos(a * RAD) * (H + b) / 2, (H + 2 * b) * Math.tan(30 * RAD), a); } else for (const e of [-1, 1]) { bar(0, e * ((flat ? W : H) + b) / 2, W + 2 * b, 0); bar(e * (W + b) / 2, 0, flat ? W : H, 90); } continue;
+    }
     if (hole && !d[6] && /^(gate|double|cube|fence)$/.test(kind)) {
       st.levels = kind == 'double' || (kind == 'cube' && d[4]) ? MID : [MID[0]];
       if (kind == 'gate') hang(Q, 0, mixed ? WHITE : A, A, key == 'S' ? 'start' : ''); if (kind == 'double') { hang(Q, 1, RED, WHITE); hang(Q, 0, mixed ? WHITE : RED, mixed ? RED : WHITE); }
@@ -653,6 +663,7 @@ function buildTrack(def) {
   }
   for (const e of def.q) {
     if (e[0] == 'via') { const h = heading(e[4]), p = e[5] * RAD; knots.push({ p: [e[1], e[2], e[3]], n: [h[0] * Math.cos(p), Math.sin(p), h[2] * Math.cos(p)] }); continue; }
+    if (e[0] == 'over' && e[8]) { const [x, z, y, w] = e[8], n = [0, 1, 0], p = [x, y, z]; passes.push({ p, n, w, h: w, yaw: e[5], id: structs[e[1]].id, label: 'GATE', hint: 'UP THROUGH IT' }); knots.push({ p, n, i: passes.length - 1 }); continue; }
     if (e[0] == 'over') { const n = heading(e[5]), st = structs[e[1]]; passes.push({ p: [e[2], e[3], e[4]], n, w: e[6] || 9, h: e[7] || 6.4, id: st.id, label: 'OVER' }); knots.push({ p: [e[2], e[3], e[4]], n, i: passes.length - 1, over: true }); continue; }
     const st = structs[e[0]], dir = e[1] || 1;
     if (st.kind == 'hurdle') { // over the banner, beside the pole
@@ -685,6 +696,19 @@ function shrink(T, k) {
   L.P = L.P.map(v); m(L, 'ds', 'len'); L.K = L.K.map(q => q.map(x => x / k)); if (L.v0) { L.v0 = L.v0.map(x => x * k); L.a0 = L.a0.map(v); } m(T, 'W', 'H'); return T;
 }
 
+/* a box turned any way: heading as a compass shows it, pitch = front end up, roll = right side down, in degrees. m holds its right, up and back axis */
+function turned(o, yaw, pitch, roll) {
+  const [a, p, q] = [yaw, pitch, roll].map(v => v * RAD), f = [Math.sin(a) * Math.cos(p), Math.sin(p), -Math.cos(a) * Math.cos(p)], r0 = [Math.cos(a), 0, Math.sin(a)], u0 = [r0[1] * f[2] - r0[2] * f[1], r0[2] * f[0] - r0[0] * f[2], r0[0] * f[1] - r0[1] * f[0]];
+  const c = Math.cos(q), s = Math.sin(q), X = r0.map((v, i) => v * c - u0[i] * s), Y = r0.map((v, i) => v * s + u0[i] * c); return Object.assign(o, { c: Math.cos(a), s: Math.sin(a), m: [...X, ...Y, ...f.map(v => -v)] });
+}
+/* how far a box reaches along its heading's right and back, and up. For a turned one that is more, or less, than its own half sizes */
+const reach = b => b.m ? [[b.c, 0, b.s], [0, 1, 0], [-b.s, 0, b.c]].map(a => [b.hx, b.hy, b.hz].reduce((q, h, i) => q + h * Math.abs(b.m[3 * i] * a[0] + b.m[3 * i + 1] * a[1] + b.m[3 * i + 2] * a[2]), 0)) : [b.hx, b.hy, b.hz];
+/* the highest ramp or slab under a point: 0 is the grass */
+function floorAt(grid, x, y, z) {
+  let best = 0; for (const b of grid.near(x, z)) { const m = b.m; if (!m || b.off || b.id) continue; let lo = -99, hi = 99; // along a line straight down through the point
+    for (const [i, h] of [[0, b.hx], [3, b.hy], [6, b.hz]]) { const o = m[i] * (x - b.x) - m[i + 1] * b.y + m[i + 2] * (z - b.z), d = m[i + 1]; if (Math.abs(d) < 1e-6) { if (Math.abs(o) > h) lo = 1e9; continue; } const p = (-h - o) / d, q = (h - o) / d; lo = Math.max(lo, Math.min(p, q)); hi = Math.min(hi, Math.max(p, q)); }
+    if (lo <= hi && hi < y && hi > best) best = hi; } return best;
+}
 /* The line and the speed of a recorded lap (50 Hz, cm), closed into a loop. Opponents fly it at a fraction of the pilot's speed. */
 const through = (p, passes) => { const at = [0]; for (let i = 1, q = 1; i < p.length && q < passes.length; i++) if (crossed(passes[q], ...p[i - 1], ...p[i]) == 1) at[q++] = i; return at; };
 /* bend a recorded lap so that it goes through the middle of every gate: the shift grows and fades over about two metres */
@@ -759,7 +783,7 @@ function speedProfile(path, g, vmax) {
 
 /* Solids near a point, from a 4 m grid */
 class Solids {
-  constructor(list) { this.m = new Map(); this.none = []; for (const b of list) { const r = (b.r || Math.hypot(b.hx, b.hz)) + 1.2; for (let i = Math.floor((b.x - r) / 4); i <= Math.floor((b.x + r) / 4); i++)for (let j = Math.floor((b.z - r) / 4); j <= Math.floor((b.z + r) / 4); j++) { const k = i * 4096 + j; let c = this.m.get(k); if (!c) this.m.set(k, c = []); c.push(b); } } }
+  constructor(list) { this.m = new Map(); this.none = []; for (const b of list) { const r = (b.r || Math.hypot(b.hx, b.hz, b.m ? b.hy : 0)) + 1.2; for (let i = Math.floor((b.x - r) / 4); i <= Math.floor((b.x + r) / 4); i++)for (let j = Math.floor((b.z - r) / 4); j <= Math.floor((b.z + r) / 4); j++) { const k = i * 4096 + j; let c = this.m.get(k); if (!c) this.m.set(k, c = []); c.push(b); } } }
   near(x, z) { return this.m.get(Math.floor(x / 4) * 4096 + Math.floor(z / 4)) || this.none; }
 }
 
@@ -824,7 +848,7 @@ if (typeof module !== 'undefined') module.exports = { centre, TRACK_DEFS, buildT
    Each frame is one multisampled scene pass and one lens/OSD pass.           */
 const GLSL = `#version 300 es
 precision highp float;precision highp int;precision highp sampler2DShadow;
-uniform mat4 uVP,uSM;uniform mat3 uCamR;uniform vec4 uLens;uniform vec3 uCam;uniform float uT;uniform sampler2DShadow uShadow;uniform sampler2D uNoise,uWear;uniform vec4 uField;
+uniform mat4 uVP,uSM;uniform mat3 uCamR;uniform vec4 uLens;uniform vec3 uCam;uniform float uT;uniform sampler2DShadow uShadow;uniform sampler2D uNoise,uWear,uPaint;uniform vec4 uField,uPaintF;
 /* camera lens: image radius = tan(k*angle)/k. uLens = scale x, scale y, k */
 vec4 proj(vec3 w){vec3 c=(w-uCam)*uCamR;float d=length(c)+1e-6,q=length(c.xy)+1e-7,t=atan(q,-c.z);vec2 p=c.xy/q*tan(min(uLens.z*min(t,2.25),1.507))/uLens.z*uLens.xy;
  if(t>2.25)return vec4(p*d,-2.*d,d);const float n=.012,f=1600.;return vec4(p*d,(f+n)/(f-n)*d-2.*f*n/(f-n),d);} // well behind the camera: cut off, still far outside the picture
@@ -839,7 +863,7 @@ vec3 turf(vec2 p,out float wear,out float rough){
  float a=texture(uNoise,p*.0061).r,b=texture(uNoise,p*.031+.3).g,c=texture(uNoise,p*.19).b;vec2 f=(p-uField.xy)/uField.zw;float e=max(abs(f.x),abs(f.y));
  rough=smoothstep(.47,.53,e+(b-.5)*.05);vec3 g=mix(vec3(.078,.142,.028),vec3(.160,.205,.050),a*.75+b*.5-.1);g=mix(g,vec3(.25,.23,.095),smoothstep(.58,.88,b*.6+c*.5)*.5);
  float m=smoothstep(-.25,.25,sin(p.y*1.05));g*=mix(mix(.90,1.09,m),.80+.4*c,rough);wear=e<.5?texture(uWear,f+.5).r:0.;wear=smoothstep(.12,.95,wear*(.55+.9*c));
- return mix(g,mix(vec3(.24,.175,.10),vec3(.33,.26,.16),c),wear*.82);}
+ g=mix(g,mix(vec3(.24,.175,.10),vec3(.33,.26,.16),c),wear*.82);vec4 pt=textureLod(uPaint,(p-uPaintF.xy)/uPaintF.zw+.5,clamp(log2(length(p-uCam.xz)*.05+.001),0.,5.));wear=max(wear,pt.a*.75);return mix(g,pow(pt.rgb,vec3(2.2))*(.46+.18*c),pt.a*.96);}
 `;
 const SH = {
   solid: [`layout(location=0)in vec3 P;layout(location=1)in vec3 N;layout(location=2)in vec2 U;layout(location=3)in vec3 C;layout(location=4)in float I;uniform mat4 uM;out vec3 p,n,c;out vec2 u;out float id;
@@ -919,6 +943,7 @@ function ownScenery(T, trees, add, roofs) {
   const W0 = [5.6, 3.5, 3.9], H0 = [7.5, 8.8, 8.6]; let bars = 0; for (const e of T.def.scene) if (e.k == 'railing') for (let i = 1; i < e.p.length; i++) bars += Math.hypot(e.p[i][0] - e.p[i - 1][0], e.p[i][1] - e.p[i - 1][1]); const gap = Math.max(.2, bars / 1500);
   T.def.scene.forEach((e, q) => {
     const rnd = mulberry(q * 131 + 7), x = e.x * K, z = e.z * K, h = e.h * K, w = (e.w || 0) * K, d = (e.d || 0) * K, yaw = e.yaw || 0, c = Math.cos(yaw * RAD), s = Math.sin(yaw * RAD), put = (u, y, v, hu, hy, hv, tint, solid = true, kind) => add(x + c * u - s * v, y, z + s * u + c * v, hu, hy, hv, yaw, tint, solid, kind), leaf = (x, z, w, h, sink, kind = 0) => { const a = w / W0[kind], b = h / (sink ? 4.25 : H0[kind]); trees.push({ x, y: sink ? -3.4 * b : 0, z, s: a, h: b / a, a: rnd() * 6.283, tint: rnd(), kind, own: 1 }); return [a, b]; };
+    if (e.k == 'paint') return; if (e.k == 'beam') { const [a, b, q] = e.size.map(v => v * K / 2), o = turned({ x, y: e.y * K, z, hx: a, hy: q, hz: b, tint: paint(e.c, [.36, .37, .38]), kind: 'plain', id: 0, st: Math.max(.5, Math.max(a, b, q) / 8) }, ...e.turn); T.boxes.push(o); S.push(o); return; }
     if (e.k == 'tree') {
       const [a, b] = leaf(x, z, w, h, 0, e.v), t = Math.max(.08, [.17, .1, .13][e.v] * a); S.push({ x, y: h * .25, z, hx: t, hy: h * .25 + .2, hz: t, c: 1, s: 0, soft: 0 });
       if (e.v == 2) for (const [y, r] of [[2.1, 1.45], [3.7, 1.15], [5.3, .8], [6.8, .45]]) crown(x, y * b, z, r * a, Math.min(r * a, .9 * b)); else crown(x, (e.v ? 5.7 : 5) * b, z, (e.v ? 1.35 : 2.35) * a, (e.v ? 2.7 : 2.1) * b);
@@ -950,7 +975,7 @@ function ownScenery(T, trees, add, roofs) {
    nose to the open end, and the battery hangs in the gap. Four in a row behind the start gate, looking at it. Towers this tall must not stand in the racing line, so the row moves aside until it is clear */
 function launchPads(T, add, props) {
   const K = SCALE, g = T.passes[0], n = g.n, r = [-n[2], 0, n[0]], H = 1.1 * K, W = .145, B0 = (T.def.back || 5) * K, US = [-.33, .33, -.99, .99];
-  const line = T.path.P.filter(p => p[1] < H + .45 && Math.hypot(p[0] - g.p[0], p[2] - g.p[2]) < 16), things = T.solids.filter(q => q.y - (q.hy || q.r) < 1.6 && Math.hypot(q.x - g.p[0], q.z - g.p[2]) < 16 + (q.r || Math.hypot(q.hx, q.hz)));
+  const line = T.path.P.filter(p => p[1] < H + .45 && Math.hypot(p[0] - g.p[0], p[2] - g.p[2]) < 16), things = T.solids.map(q => { if (!q.m) return q; const [hx, hy, hz] = reach(q); return { x: q.x, y: q.y, z: q.z, c: q.c, s: q.s, hx, hy, hz }; }).filter(q => q.y - (q.hy || q.r) < 1.6 && Math.hypot(q.x - g.p[0], q.z - g.p[2]) < 16 + (q.r || Math.hypot(q.hx, q.hz)));
   const row = (b, l) => { const f = Math.hypot(b, l) || 1, dx = (n[0] * b - r[0] * l) / f, dz = (n[2] * b - r[2] * l) / f, cx = g.p[0] - n[0] * b + r[0] * l, cz = g.p[2] - n[2] * b + r[2] * l; return { dx, dz, at: US.map(u => [cx - dz * u, cz + dx * u]) }; };
   const room = ({ at }) => { let m = 9; for (const [x, z] of at) { for (const p of line) m = Math.min(m, Math.hypot(p[0] - x, p[2] - z)); for (const q of things) { const X = x - q.x, Z = z - q.z; m = Math.min(m, .35 + (q.r ? Math.hypot(X, Z) - q.r : Math.hypot(Math.max(0, Math.abs(q.c * X + q.s * Z) - q.hx), Math.max(0, Math.abs(-q.s * X + q.c * Z) - q.hz)))); } } return m; };
   let best = null; for (let db = 0; db <= 4; db += .5) for (const b of db ? [B0 + db, B0 - db] : [B0]) for (let l = -7; l <= 7; l += .5) { if (b < 3.2 || Math.abs(l) + 1 > b * .5 && l) continue; const R = row(b, l), c = Math.min(.95, room(R)), cost = db * .8 + Math.abs(l) - c * 12; if (!best || cost < best.cost) best = { cost, R, c, b }; }
@@ -1068,7 +1093,7 @@ class Gfx {
   }
   program(name, v, f) {
     const gl = this.gl, p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, GLSL + s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(name + ': ' + gl.getShaderInfoLog(o)); gl.attachShader(p, o); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(name + ': ' + gl.getProgramInfoLog(p));
-    const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n); } gl.useProgram(p); for (const [n, k] of [['uShadow', 0], ['uNoise', 1], ['uWear', 2], ['uAtlas', 3], ['uLeaf', 4], ['uScene', 5], ['uGlyph', 6], ['uOsd', 7]]) if (u[n]) gl.uniform1i(u[n], k); return { p, u };
+    const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n); } gl.useProgram(p); for (const [n, k] of [['uShadow', 0], ['uNoise', 1], ['uWear', 2], ['uAtlas', 3], ['uLeaf', 4], ['uScene', 5], ['uGlyph', 6], ['uOsd', 7], ['uPaint', 8]]) if (u[n]) gl.uniform1i(u[n], k); return { p, u };
   }
   vao(attrs, data) { const gl = this.gl, v = gl.createVertexArray(); gl.bindVertexArray(v); v.n = data.length / attrs.reduce((a, x) => a + x[1], 0); this.attach(attrs, data); return v; }
   attach(attrs, data) { const gl = this.gl, b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); const st = attrs.reduce((a, x) => a + x[1], 0) * 4; let o = 0; for (const [l, n, d] of attrs) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, st, o); if (d) gl.vertexAttribDivisor(l, d); o += n * 4; } return b; }
@@ -1076,7 +1101,7 @@ class Gfx {
   /* geometry helpers: 12 floats a vertex = position, normal, uv, colour, id */
   tri(o, a, b, c, n, uv, col, id) { [a, b, c].forEach((p, i) => o.push(...p, ...n, ...uv[i], ...col, id)); }
   boxGeo(o, b, id = b.id) {
-    const R = (x, y, z) => [b.x + b.c * x - b.s * z, b.y + y, b.z + b.s * x + b.c * z], N = (x, y, z) => [b.c * x - b.s * z, y, b.s * x + b.c * z], { hx, hy, hz } = b, S = 1024, reg = (k) => { const a = ATLAS[k]; return [a[0] / S, a[1] / S, (a[0] + a[2]) / S, (a[1] + a[3]) / S]; }, pl = reg('plain');
+    const m = b.m, N = m ? (x, y, z) => [m[0] * x + m[3] * y + m[6] * z, m[1] * x + m[4] * y + m[7] * z, m[2] * x + m[5] * y + m[8] * z] : (x, y, z) => [b.c * x - b.s * z, y, b.s * x + b.c * z], R = (x, y, z) => { const p = N(x, y, z); return [b.x + p[0], b.y + p[1], b.z + p[2]]; }, { hx, hy, hz } = b, S = 1024, reg = (k) => { const a = ATLAS[k]; return [a[0] / S, a[1] / S, (a[0] + a[2]) / S, (a[1] + a[3]) / S]; }, pl = reg('plain');
     const step = b.st || (id > 0 ? .17 : id < 0 ? 9 : .55); // small enough pieces that straight edges bend the way the lens bends them
     const face = (p, n, r) => {
       const [u0, v0, u1, v1] = r, L = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), nu = Math.ceil(L(p[0], p[1]) / step), nv = Math.ceil(L(p[0], p[3]) / step), m = N(...n);
@@ -1146,9 +1171,15 @@ class Gfx {
     // worn grass under the low parts of the line
     const F = T.field, W = document.createElement('canvas'); W.width = W.height = 1024; const g = W.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024); g.filter = 'blur(5px)'; g.lineCap = 'round'; const X = p => (p[0] - F.cx + F.sx / 2) / F.sx * 1024, Z = p => (p[2] - F.cz + F.sz / 2) / F.sz * 1024; g.strokeStyle = '#fff';
     for (const [w, a] of [[1.5, .10], [.7, .12]]) for (let i = 0; i < P.n; i += 3) { const A = P.P[i], B = P.P[(i + 3) % P.n]; if (A[1] > 2.2) continue; g.globalAlpha = a * (1 - A[1] / 2.4); g.lineWidth = w * 1024 / F.sx; g.beginPath(); g.moveTo(X(A), Z(A)); g.lineTo(X(B), Z(B)); g.stroke(); } g.globalAlpha = .5; g.fillStyle = '#fff'; for (const q of T.slots) { g.beginPath(); g.ellipse(X([q.x, 0, q.z]), Z([q.x, 0, q.z]), .9 * 1024 / F.sx, .7 * 1024 / F.sz, 0, 0, 7); g.fill(); }
-    if (this.wear) gl.deleteTexture(this.wear); this.wear = this.tex(2, W, 0, 0, { clamp: 1, an: 1 }); this.field = [F.cx, F.cz, F.sx, F.sz]; this.bake(F); this.T = T;
+    if (this.wear) gl.deleteTexture(this.wear); this.wear = this.tex(2, W, 0, 0, { clamp: 1, an: 1 }); this.field = [F.cx, F.cz, F.sx, F.sz]; this.paintGround(T); this.bake(F); this.T = T;
   }
-  use(k) { const gl = this.gl, { p, u } = this.P[k]; gl.useProgram(p); if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, this.VP); if (u.uCamR) gl.uniformMatrix3fv(u.uCamR, false, this.camR); if (u.uLens) gl.uniform4fv(u.uLens, this.lensU); if (u.uSM) gl.uniformMatrix4fv(u.uSM, false, this.SM); if (u.uCam) gl.uniform3fv(u.uCam, this.eye); if (u.uT) gl.uniform1f(u.uT, this.t); if (u.uField) gl.uniform4fv(u.uField, this.field); return u; }
+  paintGround(T) { // flat shapes in colour on the grass, drawn once into a picture
+    const L = (T.def.scene || []).filter(e => e.k == 'paint'), C = document.createElement('canvas'), g = C.getContext('2d'); C.width = C.height = 4; this.paintF = [0, 0, 1e6, 1e6];
+    if (L.length) { const x0 = Math.min(...L.map(e => e.x - e.w / 2)) - 1, x1 = Math.max(...L.map(e => e.x + e.w / 2)) + 1, z0 = Math.min(...L.map(e => e.z - e.d / 2)) - 1, z1 = Math.max(...L.map(e => e.z + e.d / 2)) + 1, N = this.small ? 2048 : 4096; C.width = C.height = N; this.paintF = [(x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0].map(v => v * SCALE);
+      for (const e of L) { g.fillStyle = e.c || '#ffffff'; g.beginPath(); for (const q of e.g) { q.forEach((p, i) => g[i ? 'lineTo' : 'moveTo']((p[0] - x0) / (x1 - x0) * N, (p[1] - z0) / (z1 - z0) * N)); g.closePath(); } g.fill('evenodd'); } }
+    if (this.paintT) this.gl.deleteTexture(this.paintT); this.paintT = this.tex(8, C, 0, 0, { clamp: 1, an: 1 });
+  }
+  use(k) { const gl = this.gl, { p, u } = this.P[k]; gl.useProgram(p); if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, this.VP); if (u.uCamR) gl.uniformMatrix3fv(u.uCamR, false, this.camR); if (u.uLens) gl.uniform4fv(u.uLens, this.lensU); if (u.uSM) gl.uniformMatrix4fv(u.uSM, false, this.SM); if (u.uCam) gl.uniform3fv(u.uCam, this.eye); if (u.uT) gl.uniform1f(u.uT, this.t); if (u.uField) gl.uniform4fv(u.uField, this.field); if (u.uPaintF) gl.uniform4fv(u.uPaintF, this.paintF); return u; }
   bake(F) {
     const gl = this.gl, n = [.55, .58, .40], l = Math.hypot(...n), b = n.map(v => v / l); let r = [b[2], 0, -b[0]]; const m = Math.hypot(...r); r = r.map(v => v / m); const u = [b[1] * r[2] - b[2] * r[1], b[2] * r[0] - b[0] * r[2], b[0] * r[1] - b[1] * r[0]], c = [F.cx, 0, F.cz];
     let ex = 0, ey = 0, ez = 0; for (const x of [-1, 1]) for (const z of [-1, 1]) for (const y of [0, 11]) { const d = [x * (F.sx / 2 + 12), y, z * (F.sz / 2 + 14)], q = a => Math.abs(a[0] * d[0] + a[1] * d[1] + a[2] * d[2]); ex = Math.max(ex, q(r)); ey = Math.max(ey, q(u)); ez = Math.max(ez, q(b)); } const D = a => a[0] * c[0] + a[1] * c[1] + a[2] * c[2]; ez += 4;
@@ -1396,7 +1427,7 @@ class Run {
   back() { // to the last gate you passed, clock still running
     let i = this.next - 1; if (i < 0) i = this.lapT == null ? -1 : track.passes.length - 1; const n = track.passes.length; for (let k = 0; i >= 0 && k < n && track.passes[i].label != 'GATE' && track.passes[i].label != 'FLAG'; k++) i = (i - 1 + n) % n;
     if (i < 0) { const s = track.slots[0]; this.place(s.x, s.y, s.z, s.yaw); return; } const p = track.passes[i], kn = track.knots.find(k => k.i == i).p; let b = 4; for (const d of [4, 3, 5, 2.2, 6]) { const x = kn[0] - p.n[0] * d, z = kn[2] - p.n[2] * d; if (!track.grid.near(x, z).some(s => Math.hypot(s.x - x, s.z - z) < (s.r || Math.min(s.hx, 1.4)) + .5 && s.y - (s.hy || s.r) < 1)) { b = d; break; } }
-    this.place(kn[0] - p.n[0] * b, .12, kn[2] - p.n[2] * b, Math.atan2(p.n[0], -p.n[2]), .7);
+    const x = kn[0] - p.n[0] * b, z = kn[2] - p.n[2] * b; this.place(x, .12 + floorAt(track.grid, x, kn[1], z), z, Math.atan2(p.n[0], -p.n[2]), .7);
   }
   crash() { if (this.q.crashed) return; this.q.crashed = true; this.q.armed = false; this.dead = this.t; }
   /* sticks -> rate setpoints */
@@ -1584,10 +1615,13 @@ const XML_HELP = `
             raised (a gate on legs; height of its lower edge), tower (a gate standing on open legs), spire (one gate low, one at height),
             tunnel (length), hurdle (low banner you fly over; pole="left" or "right"), fence (length; only in the way), flag,
             hoop (a round gate; size="2 m" across, height of its lower edge), arch (a blown-up arch; size="4x3 m").
+            beam="0.2" on a gate, raised or dive makes it a frame of beams that thick, in any color (color="#00ff00"), with its lower edge at height; shape="hex" gives six sides.
             color = red, white or mixed. Any gate can have its own size: size="7x6" or size="200x180 cm". A ladder can have levels="2" to "4".
   scenery:  what stands around: <tree x="5" y="9" height="8" width="6" kind="leaf"/> (or birch, pine), <bush/>, <building/>, <shelter/>, <tent/>, <block/>,
             <car/>, <van/>, <goal/>, <pole/>, <lamp/>, <bench/>, <table/>, <cone/> with x, y, heading, height, width, depth and color,
             and <railing points="0,0 10,0 10,8" height="1.9"/>, <wall/>, <hedge/> along a list of points. You can hit all of it.
+            <beam x="5" y="9" height="3" size="6x0.2x0.2" heading="20" pitch="0" roll="0" color="#9900ff"/> is one free beam or slab: size = across, along, up; height = its middle;
+            pitch lifts the far end, roll lowers the right side. <paint color="#cc0000" points="0,0 9,0 9,5; 2,2 4,2 4,4"/> is a flat shape on the grass; a second ring cuts a hole.
   course:   the order you fly. The first one is the start gate.
             <fly id="A"/>                      through it
             <fly id="A" back="yes"/>           through it from the other side
@@ -1603,15 +1637,15 @@ function trackToXML(d, bare) {
   const a = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), n = v => String(+(+v).toFixed(2)), el = (t, o) => `<${t}${Object.entries(o).filter(([, v]) => v != null && v !== '').map(([k, v]) => ` ${k}="${a(v)}"`).join('')}/>`, deg = v => n((v % 360 + 360) % 360), name = Object.fromEntries(Object.entries(XML_KINDS).map(([k, v]) => [v, k])), I = k => d.ids?.[k] || k; // the names the pilot gave
   const colour = { blue: 'mixed', yellow: 'mixed', white: 'white' }, objects = Object.entries(d.s).map(([id, s]) => {
     const [k, x, z] = s, o = { id: I(id), x: n(x), y: n(-z) }; if (k == 'flag') return el('flag', { ...o, color: s[3] == 'white' ? 'white' : 'red', height: s[4] ? n(s[4]) : null });
-    o.heading = deg(s[3]); if (k == 'dive' || k == 'high' || k == 'spire') o.height = n(s[4]); if (k == 'tunnel' || k == 'fence') o.length = n(s[4]); if (k == 'hurdle') o.pole = s[4] < 0 ? 'left' : 'right'; if (k == 'cube') o.levels = s[4] ? 2 : 1; if (k != 'fence' && k != 'cube') o.color = colour[s[5]] || 'red'; if (k == 'double' && s[4] > 2) o.levels = s[4]; if (k == 'hoop' && s[4]) o.height = n(s[4]); if (s[6]) o.size = k == 'hoop' ? n(s[6][0]) + ' m' : s[6].map(v => String(+v.toFixed(3))).join('x') + ' m'; return el(name[k], o);
+    o.heading = deg(s[3]); if (k == 'dive' || k == 'high' || k == 'spire') o.height = n(s[4]); if (k == 'tunnel' || k == 'fence') o.length = n(s[4]); if (k == 'hurdle') o.pole = s[4] < 0 ? 'left' : 'right'; if (k == 'cube') o.levels = s[4] ? 2 : 1; if (k != 'fence' && k != 'cube') o.color = colour[s[5]] || 'red'; if (k == 'double' && s[4] > 2) o.levels = s[4]; if (k == 'hoop' && s[4]) o.height = n(s[4]); if (s[6]) o.size = k == 'hoop' ? n(s[6][0]) + ' m' : s[6].map(v => String(+v.toFixed(3))).join('x') + ' m'; if (s[7]) { o.beam = n(s[7].b); o.shape = s[7].k || null; o.color = s[7].c; o.height = n(s[4]); } return el(name[k], o);
   });
   const course = d.q.map(e => {
-    if (e[0] == 'via') return el('point', { x: n(e[1]), y: n(-e[3]), height: n(e[2]), heading: deg(e[4]), pitch: e[5] ? n(e[5]) : null }); if (e[0] == 'over') return el('over', { id: I(e[1]), x: n(e[2]), y: n(-e[4]), height: n(e[3]), heading: deg(e[5]), width: n(e[6] || 9), tall: n(e[7] || 6.4) });
+    if (e[0] == 'via') return el('point', { x: n(e[1]), y: n(-e[3]), height: n(e[2]), heading: deg(e[4]), pitch: e[5] ? n(e[5]) : null }); if (e[0] == 'over') return el('over', { id: I(e[1]), x: n(e[2]), y: n(-e[4]), height: n(e[3]), heading: deg(e[5]), width: n(e[6] || 9), tall: n(e[7] || 6.4), up: e[8] ? [e[8][0], -e[8][1], e[8][2], e[8][3]].map(n).join(',') : null });
     const k = d.s[e[0]][0]; if (k == 'flag') return el('fly', { id: I(e[0]), side: e[3] == 'R' ? 'right' : 'left', heading: deg(e[2]) }); if (e[1] == 'in') return el('fly', { id: I(e[0]), in: 'top' });
     const two = k == 'double' || k == 'spire' || (k == 'cube' && d.s[e[0]][4]); return el('fly', { id: I(e[0]), level: k == 'double' && d.s[e[0]][4] > 2 ? (e[2] || 0) + 1 : two ? (e[2] ? 'top' : 'bottom') : null, back: e[1] == -1 ? 'yes' : null });
   });
   const size = { std: '5x5', champ: '7x6' }[d.size] ?? (Array.isArray(d.size) ? d.size : SIZES[d.size]).map(n).join('x') + ' m', line = d.line ? `\n  <!-- the racing line, a point about every metre: x,y,height -->\n  <line>\n${d.line.reduce((L, p, i) => { (i % 8 ? L[L.length - 1] : L[L.push([]) - 1]).push([n(p[0]), n(-p[2]), n(p[1])].join(',')); return L; }, []).map(r => '    ' + r.join(' ')).join('\n')}\n  </line>` : '';
-  const hex = c => c && (typeof c == 'string' ? c : null), scene = d.scene?.length ? `\n  <scenery>\n    ${d.scene.map(e => el(e.k, { ...(e.p ? {} : { x: n(e.x), y: n(-e.z), heading: e.yaw ? deg(e.yaw) : null }), height: n(e.h), width: e.w != null ? n(e.w) : null, depth: e.d != null ? n(e.d) : null, kind: e.k == 'tree' ? Object.keys(TREE_KINDS)[e.v] : null, color: hex(e.c), points: e.p ? e.p.map(p => n(p[0]) + ',' + n(-p[1])).join(' ') : null })).join('\n    ')}\n  </scenery>` : '';
+  const hex = c => c && (typeof c == 'string' ? c : null), scene = d.scene?.length ? `\n  <scenery>\n    ${d.scene.map(e => e.k == 'beam' ? el('beam', { x: n(e.x), y: n(-e.z), height: n(e.y), size: e.size.map(n).join('x'), heading: n(e.turn[0]), pitch: n(e.turn[1]), roll: n(e.turn[2]), color: hex(e.c) }) : e.k == 'paint' ? el('paint', { color: hex(e.c), points: e.g.map(q => q.map(p => n(p[0]) + ',' + n(-p[1])).join(' ')).join('; ') }) : el(e.k, { ...(e.p ? {} : { x: n(e.x), y: n(-e.z), heading: e.yaw ? deg(e.yaw) : null }), height: n(e.h), width: e.w != null ? n(e.w) : null, depth: e.d != null ? n(e.d) : null, kind: e.k == 'tree' ? Object.keys(TREE_KINDS)[e.v] : null, color: hex(e.c), points: e.p ? e.p.map(p => n(p[0]) + ',' + n(-p[1])).join(' ') : null })).join('\n    ')}\n  </scenery>` : '';
   const head = bare ? '' : `<?xml version="1.0" encoding="UTF-8"?>\n<!--${XML_HELP.replace(/--/g, '- -')}-->\n`; return `${head}<track name="${a(d.name)}" gate="${size}"${d.hole ? ` small="${n(d.hole)}"` : ''} behind="${n(d.back || 5)}"${d.note ? ` note="${a(d.note)}"` : ''}>\n  <objects>\n    ${objects.join('\n    ')}\n  </objects>\n  <course>\n    ${course.join('\n    ')}\n  </course>${line}${scene}\n</track>\n`;
 }
 
@@ -1636,14 +1670,15 @@ function trackFromXML(txt) {
     const c = (at(e, 'color', 'colour') || '').toLowerCase(), o = { id, kind, who, x: num(e, who, -250, 250, undefined, 'x'), z: -num(e, who, -250, 250, undefined, 'y'), yaw: num(e, who, -360, 360, null, 'heading', 'yaw', 'dir'), c: { white: 'white', mixed: 'blue', blue: 'blue', yellow: 'blue' }[c] || 'red' };
     const own = at(e, 'size', 'opening', 'gate'), usual = typeof size == 'string' ? SIZES[size] : size;
     if (kind == 'hoop') { const v = num(e, who, .5, 8, usual[0], 'size', 'diameter', 'width'); o.size = [v, v]; } else if (kind == 'arch') o.size = own ? opening(own, .9, 12, who + ': ') : [4, 3]; else if (own && kind != 'flag' && kind != 'fence' && kind != 'hurdle') { o.size = opening(own, kind == 'gate' ? .4 : .9, kind == 'gate' ? 12 : 5, who + ': '); if (o.size + '' == usual) o.size = null; }
-    const H = (o.size || usual)[1]; if (kind == 'hoop') o.d = num(e, who, 0, 12, .3, 'height'); if (kind == 'double') { const n = Math.round(num(e, who, 1, 4, raw(e) == 'triple' ? 3 : 2, 'levels')); o.d = n > 2 ? n : 0; } if (kind == 'flag') o.d = num(e, who, 0, 12, 0, 'height'); if (kind == 'dive') o.d = num(e, who, 1.2, 12, 2.6, 'height'); if (kind == 'high') o.d = num(e, who, .45, 12, 2.5, 'height'); if (kind == 'spire') o.d = num(e, who, +(H + 1).toFixed(2), 14, 5.5, 'height'); if (kind == 'tunnel') o.d = num(e, who, 1.5, 30, 5, 'length'); if (kind == 'fence') o.d = num(e, who, 1, 30, 5, 'length'); if (kind == 'hurdle') o.d = /left/i.test(at(e, 'pole') || '') ? -1 : 1; if (kind == 'cube') o.d = num(e, who, 1, 2, 1, 'levels') > 1.5 ? 1 : 0; O.set(id, o);
+    const H = (o.size || usual)[1]; if (kind == 'hoop') o.d = num(e, who, 0, 12, .3, 'height'); if (kind == 'double') { const n = Math.round(num(e, who, 1, 4, raw(e) == 'triple' ? 3 : 2, 'levels')); o.d = n > 2 ? n : 0; } if (kind == 'flag') o.d = num(e, who, 0, 12, 0, 'height'); if (kind == 'dive') o.d = num(e, who, 1.2, 12, 2.6, 'height'); if (kind == 'high') o.d = num(e, who, .45, 12, 2.5, 'height'); if (kind == 'spire') o.d = num(e, who, +(H + 1).toFixed(2), 14, 5.5, 'height'); if (kind == 'tunnel') o.d = num(e, who, 1.5, 30, 5, 'length'); if (kind == 'fence') o.d = num(e, who, 1, 30, 5, 'length'); if (kind == 'hurdle') o.d = /left/i.test(at(e, 'pole') || '') ? -1 : 1; if (kind == 'cube') o.d = num(e, who, 1, 2, 1, 'levels') > 1.5 ? 1 : 0;
+    if (/^(gate|high|dive)$/.test(kind) && at(e, 'beam') != null) { const b = num(e, who, 0, 1, .2, 'beam'); if (kind == 'gate') o.d = num(e, who, 0, 12, b, 'height'); o.f = { b, k: /hex/i.test(at(e, 'shape') || '') ? 'hex' : '', c: /^(#[0-9a-f]{6}|[a-z]{3,12})$/.test(c) ? c : 'red' }; o.size ||= [...usual]; } O.set(id, o);
   });
-  const C = group('course'), steps = C ? [...C.children] : list.filter(e => tag(e) != 'fence').flatMap((e, i) => tag(e) == 'box' ? [e, e] : [e]), top = o => { const [W, H] = o.size || (typeof size == 'string' ? SIZES[size] : size), U = H + RIM.FO * rim(W); return o.kind == 'double' ? (o.d || 2) * U : o.kind == 'hoop' ? o.d + W + .4 : o.kind == 'arch' ? H + .56 : (o.kind == 'cube' && o.d) || o.kind == 'tower' ? 2 * U : o.kind == 'high' || o.kind == 'spire' ? o.d + U : o.kind == 'dive' ? o.d : o.kind == 'flag' ? 3 : o.kind == 'hurdle' ? 1.5 : U; };
+  const C = group('course'), steps = C ? [...C.children] : list.filter(e => tag(e) != 'fence').flatMap((e, i) => tag(e) == 'box' ? [e, e] : [e]), top = o => { const [W, H] = o.size || (typeof size == 'string' ? SIZES[size] : size), U = H + RIM.FO * rim(W); return o.kind == 'double' ? (o.d || 2) * U : o.kind == 'hoop' ? o.d + W + .4 : o.kind == 'arch' ? H + .56 : (o.kind == 'cube' && o.d) || o.kind == 'tower' ? 2 * U : o.kind == 'high' || o.kind == 'spire' ? o.d + U : o.kind == 'dive' ? o.d : o.f ? o.d + H + o.f.b : o.kind == 'flag' ? 3 : o.kind == 'hurdle' ? 1.5 : U; };
   if (steps.length < 2) bad('The course needs at least two things to fly through.'); if (steps.length > 200) bad('The course is longer than 200 steps.'); const seen = new Set();
   const Q = steps.map((e, i) => {
     const t = tag(e), who = `Course step ${i + 1}`; if (t == 'point') return { t, x: num(e, who, -250, 250, undefined, 'x'), z: -num(e, who, -250, 250, undefined, 'y'), y: num(e, who, .5, 40, 1.5, 'height'), yaw: num(e, who, -360, 360, null, 'heading'), pitch: num(e, who, -90, 90, 0, 'pitch') };
     if (C && t != 'fly' && t != 'over') bad(`${who}: <${clean(t, 20)}> is not known here. Use <fly>, <over> or <point>.`); const id = C ? clean(at(e, 'id') || '', 24) : [...O.keys()][list.indexOf(e)], o = O.get(id); if (!o) bad(id ? `${who}: there is no object with the id "${id}".` : `${who}: id is missing.`);
-    if (t == 'over') return { t, o, x: num(e, who, -250, 250, o.x, 'x'), z: -num(e, who, -250, 250, -o.z, 'y'), yaw: num(e, who, -360, 360, null, 'heading'), w: num(e, who, 1, 20, null, 'width'), h: num(e, who, 1, 20, null, 'tall'), y: num(e, who, .5, 40, null, 'height') };
+    if (t == 'over') return { t, o, x: num(e, who, -250, 250, o.x, 'x'), z: -num(e, who, -250, 250, -o.z, 'y'), yaw: num(e, who, -360, 360, null, 'heading'), w: num(e, who, 1, 20, null, 'width'), h: num(e, who, 1, 20, null, 'tall'), y: num(e, who, .5, 40, null, 'height'), up: (at(e, 'up') || '').split(',').map(Number) };
     if (o.kind == 'fence') bad(`${who}: a fence is only in the way, you cannot fly through it.`); const lv = (at(e, 'level') || '').toLowerCase(), first = !seen.has(o); seen.add(o); const into = o.kind == 'cube' && (C ? /top|yes/i.test(at(e, 'in') || '') : first);
     return { t: 'fly', o, x: o.x, z: o.z, yaw: o.kind == 'flag' ? num(e, who, -360, 360, null, 'heading') : null, side: (at(e, 'side') || '').toLowerCase(), back: yes(at(e, 'back')), lv: Math.min((o.d > 2 && o.kind == 'double' ? o.d : 2) - 1, /top|up/.test(lv) ? 9 : /mid/.test(lv) ? 1 : +lv >= 1 ? Math.round(+lv) - 1 : 0), into };
   });
@@ -1651,15 +1686,20 @@ function trackFromXML(txt) {
   /* what was left out: a heading follows from the things before and after it, and a flag is on the inside of the turn */
   const N = Q.length, near = (i, k) => { const q = Q[i]; for (let j = 1; j < N; j++) { const p = Q[(i + k * j + N * j) % N]; if (Math.hypot(p.x - q.x, p.z - q.z) > .5) return p; } return q; }, bearing = (a, b) => { const v = Math.atan2(b.x - a.x, -(b.z - a.z)) / RAD; return +((v + 360) % 360).toFixed(1); }, go = i => bearing(near(i, -1), near(i, 1));
   Q.forEach((q, i) => { if (q.o && q.t == 'fly' && q.o.kind != 'flag' && q.o.yaw == null) q.o.yaw = (go(i) + (q.back ? 180 : 0)) % 360; }); for (const o of O.values()) o.yaw ??= 0;
-  const keys = new Map(); keys.set(S, 'S'); let k = 0; for (const o of O.values()) if (o != S) keys.set(o, 'o' + ++k); const s = {}; for (const o of O.values()) s[keys.get(o)] = o.kind == 'flag' ? ['flag', o.x, o.z, o.c == 'white' ? 'white' : 'red', o.d] : [o.kind, o.x, o.z, o.yaw, o.d ?? 0, o.c, ...(o.size ? [o.size] : [])];
+  const keys = new Map(); keys.set(S, 'S'); let k = 0; for (const o of O.values()) if (o != S) keys.set(o, 'o' + ++k); const s = {}; for (const o of O.values()) s[keys.get(o)] = o.kind == 'flag' ? ['flag', o.x, o.z, o.c == 'white' ? 'white' : 'red', o.d] : [o.kind, o.x, o.z, o.yaw, o.d ?? 0, o.c, ...(o.size ? [o.size] : []), ...(o.f ? [o.f] : [])];
   const W = typeof size == 'string' ? SIZES[size][0] : size[0], q = Q.map((q, i) => {
-    if (q.t == 'point') return ['via', q.x, q.y, q.z, q.yaw ?? go(i), q.pitch]; if (q.t == 'over') { const h = q.h ?? 2.7; return ['over', keys.get(q.o), q.x, q.y ?? +(top(q.o) + h / 2 - .1).toFixed(2), q.z, q.yaw ?? go(i), q.w ?? +(W + 1.1).toFixed(2), h]; }
+    if (q.t == 'point') return ['via', q.x, q.y, q.z, q.yaw ?? go(i), q.pitch]; if (q.t == 'over') { const h = q.h ?? 2.7; return ['over', keys.get(q.o), q.x, q.y ?? +(top(q.o) + h / 2 - .1).toFixed(2), q.z, q.yaw ?? go(i), q.w ?? +(W + 1.1).toFixed(2), h, ...(q.up.length == 4 && q.up.every(v => isFinite(v) && Math.abs(v) <= 250) && q.up[2] > 0 && q.up[3] >= .5 ? [[q.up[0], -q.up[1], q.up[2], q.up[3]]] : [])]; }
     const key = keys.get(q.o); if (q.o.kind == 'flag') { const a = near(i, -1), b = near(i, 1), turn = (q.x - a.x) * (b.z - q.z) - (q.z - a.z) * (b.x - q.x); return [key, 1, q.yaw ?? go(i), /^r/.test(q.side) ? 'R' : /^l/.test(q.side) ? 'L' : turn > 0 ? 'L' : 'R']; }
     if (q.into) return [key, 'in']; return [key, q.back ? -1 : 1, q.o.kind == 'tower' ? 1 : /double|spire/.test(q.o.kind) || (q.o.kind == 'cube' && q.o.d) ? q.lv : 0];
   });
   let line; const L = group('line'); if (L && L.textContent.trim()) { line = L.textContent.trim().split(/\s+/).map(p => { const v = p.split(',').map(Number); if (v.length != 3 || !v.every(isFinite) || v.some(x => Math.abs(x) > 260)) bad('The racing line must be a list of x,y,height with a space between the points.'); return [v[0], v[2], -v[1]]; }); if (line.length < 8 || line.length > 4000) bad('The racing line needs from 8 to 4000 points.'); }
   /* trees, railings, buildings: a mistake in one of them must not stop the track, so a missing or odd number becomes the usual one */
-  const scene = []; let metres = 0; for (const e of [...scenes, ...all.filter(e => tag(e) == 'scenery').flatMap(g => [...g.children])]) {
+  const scene = []; let metres = 0, dots = 0; for (const e of [...scenes, ...all.filter(e => tag(e) == 'scenery').flatMap(g => [...g.children])]) {
+    if (/^(beam|paint)$/.test(raw(e)) && scene.length < 600) {
+      const kind = raw(e), f = (n, d, lo, hi) => { const v = parseFloat(at(e, n)); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; }, c = (at(e, 'color', 'colour') || '').toLowerCase(), o = { k: kind, ...(/^(#[0-9a-f]{6}|[a-z]{3,12})$/.test(c) ? { c } : {}) };
+      if (kind == 'beam') { const z = (at(e, 'size') || '').split(/[x,\s]+/i).map(Number), x = f('x', NaN, -300, 300), y = f('y', NaN, -300, 300); if (!isFinite(x + y) || z.length != 3 || !z.every(v => v > 0 && v <= 100)) { skipped.add('beam without x, y and a size like "3x0.2x0.2"'); continue; } scene.push(Object.assign(o, { x, z: -y, y: f('height', z[2] / 2, -5, 60), size: z, turn: ['heading', 'pitch', 'roll'].map(q => f(q, 0, -360, 360)) })); }
+      else { const g = (at(e, 'points') || '').split(';').map(q => (q.match(/-?[\d.]+\s*,\s*-?[\d.]+/g) || []).map(p => { const [a, b] = p.split(',').map(Number); return [a, -b]; }).filter(p => p.every(v => isFinite(v) && Math.abs(v) <= 300))).filter(q => q.length > 2), all = g.flat(); if (!all.length || (dots += all.length) > 12000) { skipped.add(kind); continue; } const [X, Z] = [0, 1].map(i => [Math.min(...all.map(p => p[i])), Math.max(...all.map(p => p[i]))]); scene.push(Object.assign(o, { g, x: (X[0] + X[1]) / 2, z: (Z[0] + Z[1]) / 2, w: X[1] - X[0], d: Z[1] - Z[0] })); } continue;
+    }
     const k = sort(e); if (!k) { skipped.add(clean(raw(e), 20)); continue; } if (scene.length >= 600) { skipped.add('everything after 600 things'); break; }
     const I = SCENERY[k], val = (ks, [lo, hi, def]) => { const t = at(e, ...ks) || '', cm = /cm\s*$/i.test(t), v = parseFloat(t.replace(',', '.')) * (cm ? .01 : 1); return +Math.min(hi, Math.max(lo, isFinite(v) ? v : def)).toFixed(2); }, o = { k, h: val(['height', 'h'], I.h) };
     if (I.w) o.w = I.w[2] || at(e, 'width', 'w', 'thickness') ? val(['width', 'w', 'thickness'], I.w) : +(o.h * .75).toFixed(2); if (I.d) o.d = val(['depth', 'd', 'length'], I.d); if (k == 'tree') o.v = treeKind((at(e, 'kind', 'type', 'species') || '') + ' ' + raw(e)); const c = (at(e, 'color', 'colour') || '').toLowerCase(); if (/^(#[0-9a-f]{6}|[a-z]{3,12})$/.test(c)) o.c = c;
