@@ -67,7 +67,7 @@ dl{display:flex;gap:3.5rem;margin:.75rem 0 1rem}dt{font-size:.9rem;color:var(--d
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 1rem;padding-top:.9rem}h1{font-size:2rem}#radio{order:3;width:100%}}
 @media(max-height:560px) and (min-width:561px){header{padding:.5rem var(--pad) 0}h1{font-size:1.6rem}nav button{min-height:2.75rem;font-size:1rem}#body{padding-top:.6rem}.tracks{grid-template-columns:repeat(4,1fr)}.trk svg{height:3.75rem;margin-bottom:.25rem}.trk span{padding:.5rem 1rem .3rem}.stick{padding-top:.4rem}.stick button,.big button{min-height:2.9rem}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>9.0</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>9.1</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="osd">OSD</button><button data-t="res">Resolution</button><button data-t="board">Leaderboard</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
 <script>
@@ -126,7 +126,7 @@ const DRIPPUH = {
 };
 
 const MRSIMQ = {
-  quad: { build: 'mrsim', mass: 516, kv: 1960, cells: 6, mah: 1650, cam: 55, drain: true, wash: 10, drag: 100, carry: 125, grav: 100 },
+  quad: { build: 'mrsim', mass: 525, kv: 1960, cells: 6, mah: 1650, cam: 55, drain: true, wash: 10, drag: 155, carry: 115, grav: 100, wind: 0, tough: false },
   pids: { rp: 38, ri: 81, rd: 35, rf: 126, pp: 41, pi: 89, pd: 40, pf: 137, yp: 45, yi: 80, yd: 0, yf: 88, t: { ...TUNE_DEFAULTS, dr: 21, dp: 23, mr: 35, mp: 40, dG: 37, dA: 2000, ag: 0, tpa: 70, tpaB: 0.25, ffS: 70, ffB: 18, ffM: 100, yhG: 0, relax: 45, wind: 85, limY: 1000, g1: 0, g2: 500, d1exp: 7 } },
 };
 
@@ -1492,6 +1492,7 @@ const CFG_DEFAULTS = { track: 'champs', foes: 2, pace: 'club', laps: 3, ghost: t
 const PICS = [2160, 1440, 1080, 900, 720, 540]; // picture heights to choose from; 0 = as many lines as the screen has
 function screenPx() { const d = devicePixelRatio || 1; return cfg.full ? [Math.round(screen.width * d), Math.round(screen.height * d)] : [Math.round(innerWidth * d), Math.round(innerHeight * d)]; } // what the picture gets when flying
 const cfg = { ...CFG_DEFAULTS, ...Store.get('cfg', {}) }, quadCfg = { ...QUAD_DEFAULTS, ...Store.get('quad', {}) }, rates = { ...RATE_DEFAULTS, ...Store.get('rates', {}) }, pids = { ...PID_DEFAULTS, ...Store.get('pids', {}) };
+const fresh = !Store.get('ver', 0) && !Store.get('quad', null) && !Store.get('cfg', null); // the very first start on this computer
 // settings saved by earlier versions: take the measured camera and rate defaults, keep everything the pilot chose
 if (Store.get('ver', 0) < 3) { cfg.fov = 132; cfg.lens = 100; if (Store.get('quad', {}).cam == 55) quadCfg.cam = 60; if (rates.type == 'bf' && [rates.rq, rates.pq, rates.yq].every(v => v == 1) && [rates.rs, rates.ps, rates.ys].every(v => v == .7) && !rates.rx && !rates.px && !rates.yx) rates.rs = rates.ps = .77; Store.set('ver', 3); Store.set('cfg', cfg); Store.set('quad', quadCfg); Store.set('rates', rates); }
 if (Store.get('ver', 0) < 4) { if (Object.keys(PID_STOCK).every(k => pids[k] == PID_STOCK[k])) Object.assign(pids, PID_DEFAULTS); cfg.track = 'pro'; for (const t of ['sprint', 'loops', 'tight']) try { localStorage.removeItem('fiveinch.best.' + t); } catch { } Store.set('ver', 4); Store.set('cfg', cfg); Store.set('pids', pids); } // lap records from the old physics no longer compare
@@ -1521,6 +1522,10 @@ if (Store.get('ver', 0) < 22) { // 8.9: the pilot wanted as much inertia again a
 if (Store.get('ver', 0) < 23) { // 9.0: the battery of the MRSIM Q starts full and runs down, as in its black box
   if (quadCfg.build == 'mrsim' && Store.get('quad', null)) { quadCfg.drain = true; Store.set('quad', quadCfg); } const u = Store.get('setup.mrsim', null); if (u?.quad) { u.quad.drain = true; Store.set('setup.mrsim', u); } Store.set('ver', 23);
 }
+if (Store.get('ver', 0) < 24) { // 9.1: the MRSIM Q as the author flies it is the stock one. Whoever has it already gets the new numbers where he had left the old ones
+  const now = u => { for (const [k, old] of [['mass', 516], ['drag', 100], ['carry', 125]]) if (u[k] == old) u[k] = MRSIMQ.quad[k]; }; if (quadCfg.build == 'mrsim' && Store.get('quad', null)) { now(quadCfg); Store.set('quad', quadCfg); } const u = Store.get('setup.mrsim', null); if (u?.quad) { now(u.quad); Store.set('setup.mrsim', u); } Store.set('ver', 24);
+  if (fresh) { Object.assign(quadCfg, MRSIMQ.quad); Object.assign(pids, structuredClone(MRSIMQ.pids)); Store.set('quad', quadCfg); Store.set('pids', pids); } // and a new pilot starts with it
+}
 if (!BUILDS[quadCfg.build]) { quadCfg.build = 'hq'; if (quadCfg.cam == 55 && pids.t && pids.rp == DRIPPUH.pids.rp) quadCfg.cam = 60; Store.set('quad', quadCfg); } // the VelociDrone-style quad of 2.8 and 2.9 is gone: back to the Drippuh
 const PROPS = { blue: [.02, .16, .42], pink: [.72, .05, .38], grey: [.16, .17, .19] };
 const osd = (() => { const d = osdStart(), o = Store.get('osd', null); if (o?.on) return { on: { ...d.on, ...o.on }, at: { ...o.at } }; d.on.cross = cfg.cross; d.on.fps = cfg.stats; for (const k of ['speed', 'alt', 'amps', 'mah']) d.on[k] = cfg.extra; return d; })(); // 8.8: every thing on the OSD has its own switch and place. Before, there were three switches in other tabs
@@ -1534,7 +1539,7 @@ const best = () => Store.get('best.' + cfg.track, null);
 class Run {
   constructor(race) {
     this.race = race; this.q = new Quad(model, pids); this.near = []; this.simT = performance.now(); this.t = 0; this.st = new Float64Array(4); this.f1 = [0, 0, 0]; this.f2 = [0, 0, 0]; this.ft = [0, 0]; this.sp = [0, 0, 0]; this.gust = [0, 0, 0]; this.msg = ''; this.msgT = 0; this.msgK = 0; this.best = best(); this.laps = []; this.foes = []; this.n = 0;
-    const n = race ? cfg.foes : 0; for (let i = 0; i < n; i++) { const q = new Quad({ ...quadModel({ ...quadCfg, carry: 100 }), drain: false }), s = { g: (track.def.ai || [2.2, 3.1, 4.1])[['club', 'fast', 'pro'].indexOf(cfg.pace)], v: (track.def.av || [18, 26, 33])[['club', 'fast', 'pro'].indexOf(cfg.pace)] }, f = 1 - i * .045 + (Math.random() - .5) * .03, p = new Pilot(track, q, { g: s.g * f * f, v: s.v * f }); q.seed = 77 + i * 991; this.foes.push({ q, p, color: TEAM[i], slot: [1, 2, 3][i], go: .12 + Math.random() * .25, stuck: 0 }); }
+    const n = race ? cfg.foes : 0; for (let i = 0; i < n; i++) { const q = new Quad({ ...quadModel({ ...quadCfg, carry: 100, drag: 100 }), drain: false }), s = { g: (track.def.ai || [2.2, 3.1, 4.1])[['club', 'fast', 'pro'].indexOf(cfg.pace)], v: (track.def.av || [18, 26, 33])[['club', 'fast', 'pro'].indexOf(cfg.pace)] }, f = 1 - i * .045 + (Math.random() - .5) * .03, p = new Pilot(track, q, { g: s.g * f * f, v: s.v * f }); q.seed = 77 + i * 991; this.foes.push({ q, p, color: TEAM[i], slot: [1, 2, 3][i], go: .12 + Math.random() * .25, stuck: 0 }); }
     this.restart();
   }
   restart() {
