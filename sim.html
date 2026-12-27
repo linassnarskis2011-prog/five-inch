@@ -67,7 +67,7 @@ dl{display:flex;gap:3.5rem;margin:.75rem 0 1rem}dt{font-size:.9rem;color:var(--d
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 1rem;padding-top:.9rem}h1{font-size:2rem}#radio{order:3;width:100%}}
 @media(max-height:560px) and (min-width:561px){header{padding:.5rem var(--pad) 0}h1{font-size:1.6rem}nav button{min-height:2.75rem;font-size:1rem}#body{padding-top:.6rem}.tracks{grid-template-columns:repeat(4,1fr)}.trk svg{height:3.75rem;margin-bottom:.25rem}.trk span{padding:.5rem 1rem .3rem}.stick{padding-top:.4rem}.stick button,.big button{min-height:2.9rem}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>8.9</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>9.0</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="osd">OSD</button><button data-t="res">Resolution</button><button data-t="board">Leaderboard</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
 <script>
@@ -95,8 +95,10 @@ const BUILDS = {
    z, x: drag forwards and sideways from w, w*down, w*up, down^2, up^2, along, and of the body with the air from above and along
    q: what turning the prop costs: w^2, w*down, w*up, w*along, down^2, up^2, and the braking of props that the air turns
    mp, mr: how the air tips the nose up, and the quad out of a slide: most from the props at about 90 km/h, less when faster, and a part from the body
-   k1, ke, k2, cx, cy, cz: the plain thrust curve and drag, for the menu and the computer pilots. hold: with the battery not running down it stays at 65%, about the average of the race flights */
-BUILDS.mrsim = { hold: 0.65, k1: 1.7153e-6, ke: 0.0775, k2: 1.0893e-4, q1: 1.2621e-8, q2: 1.0034e-7, Rm: 0.16616, Rd: 0.10284, J: 4.3462e-6, q0: 0.015658, imax: 400, kvk: 1.2555, Rb: 0.00303, dn: 0.249, tl: 0, a1: 0, kh: 2.0536e-5, kf: 1.5372e-5, cx: 0.01303, cy: 0.01721, cz: 0.013695, sv: 60, gp: 100, glide: 0, geo: [0.0673, 0.0672, 0.014], arm: 0.12, I: [0.0011063, 0.00069819, 0.000793], set: {},
+   k1, ke, k2, cx, cy, cz: the plain thrust curve and drag, for the menu and the computer pilots. hold: with the battery not running down it stays at 65%, about the average of the race flights.
+   Rb, ocv: the battery of those five flights. Its voltage is the resting one minus 18.0 milliohm times the current, at once and with no slow recovery, right to 0.004 V per cell. ocv: resting volts of a cell from empty to
+   full in steps of 165 mAh; the last 20% were never flown. Betaflight's sag compensation is set to 100% in MRSIM, but does nothing there: full stick is full motor signal at every voltage */
+BUILDS.mrsim = { hold: 0.65, k1: 1.7153e-6, ke: 0.0775, k2: 1.0893e-4, q1: 1.2621e-8, q2: 1.0034e-7, Rm: 0.16616, Rd: 0.10284, J: 4.3462e-6, q0: 0.015658, imax: 400, kvk: 1.2555, Rb: 0.0030465, ocv: [3.3, 3.68, 3.73, 3.765, 3.794, 3.831, 3.869, 3.941, 4.021, 4.109, 4.194], dn: 0.249, tl: 0, a1: 0, kh: 2.0536e-5, kf: 1.5372e-5, cx: 0.01303, cy: 0.01721, cz: 0.013695, sv: 60, gp: 100, glide: 0, geo: [0.0673, 0.0672, 0.014], arm: 0.12, I: [0.0011063, 0.00069819, 0.000793], set: {},
   mr: { t: [-0.00038014, 1.778e-6, 2.2953e-11, -0.00010858, -7.0783e-7, 3.6228e-5, -2.9716e-5, 1.9858e-5, -3.8157e-6, -1.8004e-8, 0.0028074, 0.00047608, -0.010578], z: [-1.7002e-5, -2.6279e-7, -9.9669e-7, 1.6099e-5, -6.2439e-5, -0.0018649, -0.0055003, 0.0029574], x: [-2.0088e-5, -2.4688e-7, -1.2981e-6, 2.316e-5, -5.9494e-5, -0.0016197, -0.0066142, -0.00082675], q: [1.2621e-8, -1.8468e-7, -3.3296e-7, -2.0329e-8, -4.1669e-5, 2.4056e-5, 0.0016063], mp: [8.4975e-7, -0.0018942, -8.891e-5], mr: [-1.1816e-6, -0.00069194, 0.00037869, 0.00021569] } };
 /* Black Box Quad: the author's real race quad, measured from its own blackbox and goggle recording of one flight (Betaflight 2025.12.5, December 2026, no GPS). Its speed comes from
    tracking the ground through the video together with gyro and accelerometer. 516 g: quad 271 g + battery 245 g. bem: propeller theory instead of a plain thrust curve. Each prop pulls its own air
@@ -124,7 +126,7 @@ const DRIPPUH = {
 };
 
 const MRSIMQ = {
-  quad: { build: 'mrsim', mass: 516, kv: 1960, cells: 6, mah: 1650, cam: 55, drain: false, wash: 10, drag: 100, carry: 125, grav: 100 },
+  quad: { build: 'mrsim', mass: 516, kv: 1960, cells: 6, mah: 1650, cam: 55, drain: true, wash: 10, drag: 100, carry: 125, grav: 100 },
   pids: { rp: 38, ri: 81, rd: 35, rf: 126, pp: 41, pi: 89, pd: 40, pf: 137, yp: 45, yi: 80, yd: 0, yf: 88, t: { ...TUNE_DEFAULTS, dr: 21, dp: 23, mr: 35, mp: 40, dG: 37, dA: 2000, ag: 0, tpa: 70, tpaB: 0.25, ffS: 70, ffB: 18, ffM: 100, yhG: 0, relax: 45, wind: 85, limY: 1000, g1: 0, g2: 500, d1exp: 7 } },
 };
 
@@ -143,7 +145,7 @@ function quadModel(q) {
     Rb: B.Rb * q.cells * Math.sqrt(1600 / q.mah), // pack resistance, ohm
     gr: GRAV * (q.grav ?? 100) / 100, gp: GRAV * Math.min(B.gp, q.grav ?? 100) / 100, glide: B.glide, // gravity with the throttle off, and under power: a harder drop must not make the turns heavier. glide: share of the body's lift taken away when the props idle
     J: B.J || 6.4e-6, q0: B.q0 ?? 0.0012, imax: B.imax || 85, imin: -(B.imax || 80), dn: B.dn ?? DN, v0: B.v0 || 260, sx: B.sx || 0, sz: B.sz || 0, sv: B.sv || 60, st: B.st || 1e9, nf: B.nf || 0, // J: bell + prop inertia
-    hold: B.hold ?? 1, k1: B.k1, ke: B.ke || 0, k2: B.k2,              // static thrust, N per (rad/s)^2, and thrust lost to inflow
+    hold: B.hold ?? 1, ocv: B.ocv || OCV, k1: B.k1, ke: B.ke || 0, k2: B.k2,              // static thrust, N per (rad/s)^2, and thrust lost to inflow
     q1: B.q1, q2: B.q2,              // prop torque, and torque relieved by inflow
     kh: (B.kh || 5.0e-5) * D, kf: (B.kf || 3.1e-5) * D,  // drag of the spinning props sideways and forwards. MCK's lap fits best at 90% of all this, the user's own video at 115%
     ab: (B.ab || 0.0024) * D, a0: 0, a1: (B.a1 ?? 0.115) * D, // blade area of one prop; braking area with air from below: still props, and the wing effect of spinning ones (18 motion-captured flights)
@@ -162,8 +164,8 @@ const MX = [0.0732, 0.0732, -0.0732, -0.0732], MZ = [0.0802, -0.0802, 0.0802, -0
 const SPIN = [-1, 1, 1, -1]; // +1 = counter-clockwise from above
 
 const OCV = [3.3, 3.68, 3.73, 3.77, 3.79, 3.82, 3.87, 3.93, 4.02, 4.1, 4.2];
-function cellOCV(s) { // resting LiPo cell voltage against state of charge
-  s = s < 0 ? 0 : s > 1 ? 1 : s; const i = Math.min(9, Math.floor(s * 10)); return OCV[i] + (OCV[i + 1] - OCV[i]) * (s * 10 - i);
+function cellOCV(s, C = OCV) { // resting LiPo cell voltage against state of charge
+  s = s < 0 ? 0 : s > 1 ? 1 : s; const i = Math.min(9, Math.floor(s * 10)); return C[i] + (C[i + 1] - C[i]) * (s * 10 - i);
 }
 
 /* Betaflight "Actual" rates, deg/s for stick -1..1 */
@@ -190,7 +192,7 @@ class Quad {
     this.qw = cy * cp; this.qx = cy * sp; this.qy = sy * cp; this.qz = -sy * sp;
     this.wx = this.wy = this.wz = 0;
     this.om.fill(0); this.vi.fill(3); this.nz.fill(0); this.duty.fill(0);
-    this.used = 0; this.vbat = cellOCV(1) * this.M.cells; this.amps = 0;
+    this.used = 0; this.vbat = cellOCV(1, this.M.ocv) * this.M.cells; this.amps = 0;
     this.g = [0, 0, 0]; this.gp = [0, 0, 0]; this.d1 = [0, 0, 0]; this.d2 = [0, 0, 0]; this.it = [0, 0, 0]; this.sl = [0, 0, 0]; this.sp0 = [0, 0, 0];
     this.bf.fill(0); for (const b of [4, 14, 24]) this.bf[b + 5] = this.bf[b + 6] = 1; this.tl = 0; this.sat = false; this.armed = false; this.pinned = false; this.crashed = false; this.hit = 0; this.vrs = 0;
     this.ax = this.ay = this.az = 0; this.dx = this.dy = this.dz = 0; this.rot();
@@ -319,7 +321,7 @@ class Quad {
     /* ---- battery ---- */
     this.amps += (ib - this.amps) * Math.min(1, dt * 400);
     if (M.drain) this.used += Math.max(0, ib) * dt / 3.6;
-    this.vbat = cellOCV(M.drain || M.hold == 1 ? 1 - this.used / M.mah : M.hold) * M.cells - this.amps * M.Rb;
+    this.vbat = cellOCV(M.drain || M.hold == 1 ? 1 - this.used / M.mah : M.hold, M.ocv) * M.cells - this.amps * M.Rb;
     /* ---- rigid body ---- */
     this.dx = this.r00 * dragX + this.r01 * dragY + this.r02 * dragZ; this.dy = this.r10 * dragX + this.r11 * dragY + this.r12 * dragZ; this.dz = this.r20 * dragX + this.r21 * dragY + this.r22 * dragZ;
     if (this.pinned) { this.vx = this.vy = this.vz = this.wx = this.wy = this.wz = 0; this.it[0] = this.it[1] = this.it[2] = 0; return; }
@@ -422,7 +424,7 @@ function dutyForThrust(M, T, va, vbat) { // per motor
   return Math.max(0, Math.min(1, ((M.Kt * w + M.Rm * Q / M.Kt + M.Rd * (M.q0 - 0.0012) / M.Kt) / vbat - IDLE) / (1 - IDLE)));
 }
 function quadStats(M) {
-  const v0 = cellOCV(M.drain ? 1 : M.hold) * M.cells; let v = v0, s;
+  const v0 = cellOCV(M.drain ? 1 : M.hold, M.ocv) * M.cells; let v = v0, s;
   for (let i = 0; i < 30; i++) { s = steadyMotor(M, 1, v, 0); v += (v0 - 4 * s.I * M.Rb - v) * 0.4; }
   const twr = 4 * s.T / (M.m * M.gp), amps = 4 * s.I;
   let top = 0; for (let u = 5; u < 110; u += 0.5) { let vb = v0, t; for (let i = 0; i < 12; i++) { t = steadyMotor(M, 1, vb, u); vb += (v0 - 4 * t.I * M.Rb - vb) * 0.5; } if (4 * t.T > 0.5 * RHO * M.cy * u * u + 1) top = u; }
@@ -1516,6 +1518,9 @@ if (Store.get('ver', 0) < 21) { // 7.9: MRSIM flies this tune without anti-gravi
 if (Store.get('ver', 0) < 22) { // 8.9: the pilot wanted as much inertia again as the black box flights had brought. Only for the MRSIM Q
   if (quadCfg.build == 'mrsim' && Store.get('quad', {}).carry == null) { quadCfg.carry = 125; Store.set('quad', quadCfg); } const u = Store.get('setup.mrsim', null); if (u?.quad && u.quad.carry == null) { u.quad.carry = 125; Store.set('setup.mrsim', u); } Store.set('ver', 22);
 }
+if (Store.get('ver', 0) < 23) { // 9.0: the battery of the MRSIM Q starts full and runs down, as in its black box
+  if (quadCfg.build == 'mrsim' && Store.get('quad', null)) { quadCfg.drain = true; Store.set('quad', quadCfg); } const u = Store.get('setup.mrsim', null); if (u?.quad) { u.quad.drain = true; Store.set('setup.mrsim', u); } Store.set('ver', 23);
+}
 if (!BUILDS[quadCfg.build]) { quadCfg.build = 'hq'; if (quadCfg.cam == 55 && pids.t && pids.rp == DRIPPUH.pids.rp) quadCfg.cam = 60; Store.set('quad', quadCfg); } // the VelociDrone-style quad of 2.8 and 2.9 is gone: back to the Drippuh
 const PROPS = { blue: [.02, .16, .42], pink: [.72, .05, .38], grey: [.16, .17, .19] };
 const osd = (() => { const d = osdStart(), o = Store.get('osd', null); if (o?.on) return { on: { ...d.on, ...o.on }, at: { ...o.at } }; d.on.cross = cfg.cross; d.on.fps = cfg.stats; for (const k of ['speed', 'alt', 'amps', 'mah']) d.on[k] = cfg.extra; return d; })(); // 8.8: every thing on the OSD has its own switch and place. Before, there were three switches in other tabs
@@ -1605,10 +1610,11 @@ const camAngle = () => cfg.mode == 'auto' && levelOn() ? Math.min(20, quadCfg.ca
 
 /* what the OSD can show right now. Where each thing is and what it looks like is in osd.js */
 function drawOsd(r, fps) {
-  const q = r.q, cell = q.vbat / q.M.cells, low = cell < 3.5 && q.M.drain; let w = '', k = 0;
+  const q = r.q, cell = q.vbat / q.M.cells, left = 1 - q.used / q.M.mah, low = q.M.drain && left < .2; // warned by what is left in the battery: in a punch the voltage is low for a moment with a full one too
+  let w = '', k = 0;
   if (r.t < r.msgT) { w = r.msg; k = r.msgK; } else if (q.crashed) w = ''; else if (r.wait) { if (r.phase == 'grid' || r.t - r.waitT > 2.5) w = 'THROTTLE LOW TO ARM'; k = 3; } else if (r.phase == 'count') { w = r.goAt - r.t > 1.4 ? 'ARMED' : 'STAND BY'; k = 3; } else if (q.pinned) w = 'READY';
   Osd.clear(); Osd.draw({
-    cell, cells: q.M.cells, low, blink: (r.t * 3 | 0) % 2, warn: low && !q.pinned && !q.crashed ? cell < 3.2 ? ['LAND NOW', 1] : ['LOW BATTERY', 0] : null, thr: r.thr || 0, v: Math.hypot(q.vx, q.vy, q.vz) * 3.6, y: Math.max(0, q.py - .05), amps: Math.max(0, q.amps), used: q.used,
+    cell, cells: q.M.cells, low, blink: (r.t * 3 | 0) % 2, warn: low && !q.pinned && !q.crashed ? left < .06 ? ['LAND NOW', 1] : ['LOW BATTERY', 0] : null, thr: r.thr || 0, v: Math.hypot(q.vx, q.vy, q.vz) * 3.6, y: Math.max(0, q.py - .05), amps: Math.max(0, q.amps), used: q.used,
     time: r.lapT != null ? r.t - r.lapT : 0, race: r.race, lap: r.race ? Math.min(cfg.laps, r.lapN + 1) : r.laps.length + 1, of: cfg.laps, best: r.best?.t, laps: r.laps, gap: r.delta && r.t < r.delta.t ? r.delta.d : null, pro: cfg.pro && track.def.pro ? { who: track.def.who || 'PRO', t: track.def.pro.t } : null, pos: r.foes.length && r.t0 != null ? r.pos() : 0, of4: r.t0 != null ? r.foes.length + 1 : 0,
     msg: w || (r.more && r.t < r.more.t && !q.crashed) ? [[w, k], [r.more && r.t < r.more.t && !q.crashed ? r.more.s : '', 2]] : null, name: cfg.name, fps, t: r.t, sig: clamp(Math.hypot(q.px - track.slots[0].x, q.pz - track.slots[0].z) / 260 + (q.crashed ? .5 : 0), 0, 1),
   });
