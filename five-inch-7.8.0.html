@@ -62,7 +62,7 @@ dl{display:flex;gap:3.5rem;margin:.75rem 0 1rem}dt{font-size:.9rem;color:var(--d
 @media(max-width:560px){header{flex-wrap:wrap;gap:0 1rem;padding-top:.9rem}h1{font-size:2rem}#radio{order:3;width:100%}nav{gap:0;justify-content:space-between}nav button{font-size:1rem}}
 @media(max-height:560px) and (min-width:561px){header{padding:.5rem var(--pad) 0}h1{font-size:1.6rem}nav button{min-height:2.75rem;font-size:1rem}#body{padding-top:.6rem}.tracks{grid-template-columns:repeat(4,1fr)}.trk svg{height:3.75rem;margin-bottom:.25rem}.trk span{padding:.5rem 1rem .3rem}.stick{padding-top:.4rem}.stick button,.big button{min-height:2.9rem}}
 </style>
-<main id="menu"><header><h1>Five Inch<small>7.5</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
+<main id="menu"><header><h1>Five Inch<small>7.8</small></h1><button id="radio"><span id="sticks"><i></i><i></i></span><span id="rname">Looking for a radio</span></button><claude-share></claude-share></header>
 <nav><button data-t="fly">Fly</button><button data-t="radio">Radio</button><button data-t="rates">Rates</button><button data-t="quad">Quad</button><button data-t="video">Video</button><button data-t="res">Resolution</button></nav><div id="body"></div></main>
 <p id="note" hidden role="status"></p>
 <script>
@@ -71,11 +71,12 @@ dl{display:flex;gap:3.5rem;margin:.75rem 0 1rem}dt{font-size:.9rem;color:var(--d
    SI units. One Quad.step() is one physics + flight-controller tick.        */
 const RHO = 1.225, GRAV = 9.81, RAD = Math.PI / 180;
 /* The scale of the sim. In goggles a real 5 by 5 ft gate feels like one of 1.30 m, so the author made this the scale of everything: tracks are measured in
-   real sizes and drawn at 85%, and the drones fly at 85% of the speed they would really reach. Their size, weight, power and gravity stay real. */
+   real sizes and drawn at 85%, and so is every movement: speed, push, drag and fall. Time is not changed, so the quad slides, glides and drops past the gates exactly as the
+   real one does past real gates. */
 const SCALE = 0.85;
 const DN = 0.3, PROP_R = 0.0648, DISC_A = Math.PI * PROP_R * PROP_R;
 
-const QUAD_DEFAULTS = { build: 'champ', mass: 470, kv: 2100, cells: 6, mah: 1300, cam: 55, drain: true, wind: 0, tough: false, wash: 10, drag: 100, grav: 120, inertia: 170 }; // inertia 100% is the real weight alone; more makes the quad fly like a heavier one, see quadModel. gravity 120%: idling props, slowing motors and the wing effect hold a real quad up a little; with 120% the drop after a throttle cut is that of a free fall in every attitude
+const QUAD_DEFAULTS = { build: 'champ', mass: 470, kv: 2100, cells: 6, mah: 1300, cam: 55, drain: true, wind: 0, tough: false, wash: 10, drag: 100, grav: 110 }; // gravity 120%: idling props, slowing motors and the wing effect hold a real quad up a little; with 120% the drop after a throttle cut is that of a free fall in every attitude
 /* Two measured power trains. champ: thrust left over at every speed in three laps by MinChan "MCK" Kim at the 2026 MultiGP
    Championship (flight path from his public DVR by the ghostline project, attitude solved from the same video).
    hq: 24 V bench test of a 2207 2160KV motor on a 5.1 x 2.9 HQ R29 prop, scaled to the user's own race footage. */
@@ -83,7 +84,6 @@ const BUILDS = {
   champ: { k1: 1.382e-6, k2: 3.72e-5, q1: 1.46e-8, q2: 1.65e-7, Rm: 0.185, Rb: 0.0041, cy: 0.0073, gp: 115, glide: 0.57, geo: [0.0732, 0.0802, 0.014], arm: 0.144, I: [0.00098, 0.00045, 0.00085], set: { mass: 470, kv: 2100, mah: 1300, grav: 120 } },
   hq: { k1: 1.42e-6, k2: 7.2e-5, q1: 1.544e-8, q2: 3.4e-7, Rm: 0.177, Rb: 0.0063, cy: 0.0170, gp: 100, glide: 0, geo: [0.0732, 0.0802, 0.014], arm: 0.144, I: [0.00098, 0.00045, 0.00085], set: { mass: 520, kv: 2160, mah: 1600, grav: 120 } },
 };
-BUILDS.drip = { ...BUILDS.hq, geo: [0.0673, 0.0672, 0.014], arm: 0.1336, I: [0.001087, 0.000862, 0.000854], set: {} }; // the same motors and props on the author's own frame, sized and weighed from its 3D model
 /* MRSIM Q: the 5-inch quad of the MRSIM simulator, measured from two blackbox logs flown in it (8 kHz, December 2026): thrust, drag and motors from RPM, accelerometer and
    GPS over 88 s of racing, inertia from how the quad turns when the motors push. sx, sz: in forward or sideways flight the lift moves towards the oncoming air, m per m/s, less so above sv.
    ke: a little less thrust at low motor speed, a little more at high. hold: with the battery not running down it stays at 65%, about the average of those flights, not fresh for ever */
@@ -95,6 +95,11 @@ BUILDS.mrsim = { hold: 0.65, k1: 1.7153e-6, ke: 0.0775, k2: 1.0893e-4, q1: 1.284
    oncoming air. px, pz, py: where the wind pushes on the body, below the balance point, and how the fin turns the nose into it, from a wind tunnel run (lattice Boltzmann) of the author's 3D model */
 BUILDS.bbq = { hold: 0.74, k1: 1.2663e-6, ke: 0.2728, k2: 6.5e-5, q1: 1.9983e-8, q2: 3.8795e-7, Rm: 0.11285, Rd: 0.10864, J: 4.2537e-6, q0: 0.00026, imax: 400, kvk: 1.2428, Rb: 0.00405, a1: 0, kh: 2.635e-5, kf: 1.5655e-5, cx: 0.00665, cy: 0.01262, cz: 0.00951, nf: 0.012, gp: 100, glide: 0, geo: [0.0673, 0.0672, 0.014], yr: 0.029, arm: 0.1376, I: [0.00124, 0.00110, 0.00044], set: {},
   bem: { a: 1.8911e-6, ke: 0.3879, b: 1.18956e-4, kb: 0.494, kap: 0.6671, am: 0.8805, c: 0.0199, tau: 0.00156, y2: 6.3465e-4, kl: 9.356e-4, sz: 6.84e-4, sx: 9.08e-4, pz: 6.81e-5, px: -8.156e-5, py: 9.816e-5, oz: 9e-4 } };
+/* The other quads of this size share those measured props and that air. Against 265 one-second pieces of the real flight the older models kept only 73 to 86% of the sideways slide and lost speed
+   in every turn. drip: the author's Drippuh, the very quad that was measured. champ, hq: a lighter one, and one with slower motors */
+BUILDS.drip = { ...BUILDS.bbq, set: {} };
+BUILDS.champ = { ...BUILDS.bbq, set: { mass: 470, kv: 2100, mah: 1300, grav: 110 } };
+BUILDS.hq = { ...BUILDS.bbq, set: { mass: 520, kv: 1850, mah: 1600, grav: 110 } };
 const RATE_DEFAULTS = { type: 'bf', rq: 1, rs: 0.77, rx: 0, pq: 1, ps: 0.77, px: 0, yq: 1, ys: 0.7, yx: 0, rc: 70, rm: 670, re: 0, pc: 70, pm: 670, pe: 0, yc: 70, ym: 670, ye: 0, cap: 100 };
 const PID_STOCK = { rp: 45, ri: 80, rd: 36, rf: 120, pp: 47, pi: 84, pd: 41, pf: 125, yp: 45, yi: 80, yd: 0, yf: 120 };
 const PID_DEFAULTS = { rp: 75, ri: 70, rd: 62, rf: 135, pp: 79, pi: 74, pd: 71, pf: 140, yp: 80, yi: 80, yd: 0, yf: 180 }; // race tune: no bounce at the end of rolls and flips
@@ -103,7 +108,7 @@ const PID_DEFAULTS = { rp: 75, ri: 70, rd: 62, rf: 135, pp: 79, pi: 74, pd: 71, 
 const TUNE_DEFAULTS = { dr: 30, dp: 34, dy: 0, mr: 40, mp: 46, my: 0, dG: 37, dA: 20, tpa: 65, tpaB: 0.35, tpaP: 0, ffS: 65, ffB: 15, ffM: 90, yhG: 15, yhT: 0.1, ag: 80, agHz: 5, agP: 100, relax: 15, relaxY: 0, wind: 80, lim: 500, limY: 400, g1: 250, g2: 500, d1: 75, d1min: 75, d1max: 150, d1exp: 5, d2: 150, yawHz: 100, tb: 5, tbHz: 15, tl: 0, idle: 0.055, out: 100 };
 /* The author's own race quad: Drippuh frame, VCI 2207 Pro 2160KV, HQ 5.1 x 2.9 props, 1600 mAh 6S, Betaflight 2025.12.5 dump from December 2026 */
 const DRIPPUH = {
-  quad: { build: 'drip', mass: 540, kv: 2160, cells: 6, mah: 1600, cam: 55, drain: false, wash: 10, drag: 100, grav: 110 },
+  quad: { build: 'drip', mass: 516, kv: 2110, cells: 6, mah: 1600, cam: 55, drain: false, wash: 10, drag: 100, grav: 120 },
   rates: { type: 'bf', rq: 1.15, rs: 0.67, rx: 0, pq: 1.05, ps: 0.62, px: 0, yq: 0.9, ys: 0.61, yx: 0, cap: 100 },
   pids: { rp: 36, ri: 73, rd: 39, rf: 96, pp: 31, pi: 65, pd: 46, pf: 85, yp: 41, yi: 80, yd: 0, yf: 108, t: { ...TUNE_DEFAULTS, dr: 31, dp: 37, mr: 46, mp: 55, dG: 0, dA: 37, tpa: 70, tpaB: 0.25, relax: 45, g1: 325, g2: 650, d1exp: 10, tb: 2, tl: 20 } },
 };
@@ -120,12 +125,9 @@ const BLACKBOXQ = { // its tune is the one in the blackbox, the same as the Drip
 
 /* Thrust is what is left after inflow; drag has a part from the spinning props (strong sideways) and a part from the body. */
 function quadModel(q) {
-  const m = q.mass / 1000, B = BUILDS[q.build] || BUILDS.champ, D = (q.drag ?? 100) / 100, K = (q.inertia ?? QUAD_DEFAULTS.inertia) / 100;
+  const m = q.mass / 1000, B = BUILDS[q.build] || BUILDS.champ, D = (q.drag ?? 100) / 100;
   return {
-    /* inertia K: the quad flies like one that is K times heavier. It speeds up, slows down and changes direction that much later, needs more throttle to hover, and falls just as fast.
-       It still turns around its own axes as quickly as the real one. bt: working harder does not empty its battery sooner */
-    bt: K ** -1.25,
-    m: m * K, air: 1 / (q.scale || SCALE), wash: (q.wash ?? 10) / 100, cells: q.cells, mah: q.mah, drain: q.drain,
+    m, k: q.scale || SCALE, air: 1 / (q.scale || SCALE), wash: (q.wash ?? 10) / 100, cells: q.cells, mah: q.mah, drain: q.drain,
     Kt: 60 / (2 * Math.PI * q.kv * (B.kvk || 1)),   // N·m per amp
     Rm: B.Rm, Rd: B.Rd || 0.045,             // speed lost to load, as a resistance, ohm; and the real winding + ESC resistance, which sets how fast a motor reacts (about 14 ms)
     Rb: B.Rb * q.cells * Math.sqrt(1600 / q.mah), // pack resistance, ohm
@@ -298,14 +300,14 @@ class Quad {
     dragY += brake; this.vrs += (vr - this.vrs) * Math.min(1, dt * 30);
     /* ---- battery ---- */
     this.amps += (ib - this.amps) * Math.min(1, dt * 400);
-    if (M.drain) this.used += Math.max(0, ib) * dt / 3.6 * M.bt;
+    if (M.drain) this.used += Math.max(0, ib) * dt / 3.6;
     this.vbat = cellOCV(M.drain || M.hold == 1 ? 1 - this.used / M.mah : M.hold) * M.cells - this.amps * M.Rb;
     /* ---- rigid body ---- */
     this.dx = this.r00 * dragX + this.r01 * dragY + this.r02 * dragZ; this.dy = this.r10 * dragX + this.r11 * dragY + this.r12 * dragZ; this.dz = this.r20 * dragX + this.r21 * dragY + this.r22 * dragZ;
     if (this.pinned) { this.vx = this.vy = this.vz = this.wx = this.wy = this.wz = 0; this.it[0] = this.it[1] = this.it[2] = 0; return; }
     const im = 1 / M.m; let pw = (lift * im / M.gp - .2) / .75; pw = pw < 0 ? 0 : pw > 1 ? 1 : pw * pw * (3 - 2 * pw); // 0: props idling, 1: carrying the quad
     const g = M.gr + (M.gp - M.gr) * pw + (bodyUp > 0 ? bodyUp * M.glide * im * (1 - pw) : 0);
-    this.ax = (this.r00 * fx + this.r01 * fy + this.r02 * fz) * im; this.ay = (this.r10 * fx + this.r11 * fy + this.r12 * fz) * im - g; this.az = (this.r20 * fx + this.r21 * fy + this.r22 * fz) * im;
+    const ik = im * M.k; this.ax = (this.r00 * fx + this.r01 * fy + this.r02 * fz) * ik; this.ay = (this.r10 * fx + this.r11 * fy + this.r12 * fz) * ik - g * M.k; this.az = (this.r20 * fx + this.r21 * fy + this.r22 * fz) * ik;
     this.vx += this.ax * dt; this.vy += this.ay * dt; this.vz += this.az * dt;
     this.px += this.vx * dt; this.py += this.vy * dt; this.pz += this.vz * dt;
     const a = this.wx, b = this.wy, c = this.wz, Lx = M.Ix * a, Ly = M.Iy * b + H, Lz = M.Iz * c;
@@ -356,7 +358,7 @@ class Quad {
       }
       for (let k = 0; k < near.length; k++) {
         const b = near[k], dx = R.px + ox - b.x, dy = R.py + oy - b.y, dz = R.pz + oz - b.z;
-        if (b.r) { const d = Math.sqrt(dx * dx + dy * dy + dz * dz), s = b.r + rad; if (d < s && d > 1e-6) R.contact(ox, oy, oz, dx / d, dy / d, dz / d, Math.min(0.05, s - d)); continue; }
+        if (b.r) { const d = Math.sqrt(dx * dx + dy * dy + dz * dz), s = b.r + rad; if (d < s && d > 1e-6) R.contact(ox, oy, oz, dx / d, dy / d, dz / d, Math.min(0.05, s - d), b.id > 0); continue; }
         const lx = b.c * dx + b.s * dz, lz = -b.s * dx + b.c * dz; // into the box's axes
         const qx = lx < -b.hx ? -b.hx : lx > b.hx ? b.hx : lx, qy = dy < -b.hy ? -b.hy : dy > b.hy ? b.hy : dy, qz = lz < -b.hz ? -b.hz : lz > b.hz ? b.hz : lz;
         let ex = lx - qx, ey = dy - qy, ez = lz - qz, d2 = ex * ex + ey * ey + ez * ez;
@@ -541,7 +543,7 @@ const TRACK_DEFS = [
 function heading(d) { return [Math.sin(d * RAD), 0, -Math.cos(d * RAD)]; }
 
 function buildTrack(def) {
-  const B = SIZES[def.size] || def.size, hole = def.hole, [W, H] = hole ? [hole, hole] : B, CW = RIM.CW * rim(W), PR = RIM.PR * rim(W), FO = RIM.FO * rim(W), boxes = [], solids = [], structs = {}, passes = [], knots = []; let gid = 0;
+  const B = SIZES[def.size] || def.size, hole = def.hole, boxes = [], solids = [], structs = {}, passes = [], knots = []; let gid = 0, W, H, CW, PR, FO; const fit = s => { [W, H] = s; CW = RIM.CW * rim(W); PR = RIM.PR * rim(W); FO = RIM.FO * rim(W); }, usual = hole ? [hole, hole] : B; fit(usual); // the opening and its frame. An object may bring its own size, as the 7th entry
   // hole: smaller gates on a track laid out for bigger ones. They hang on legs, each in the middle of where the big opening was, so distances and heights stay
   const BF = RIM.FO * rim(B[0]), BO = B[0] / 2 + BF, MID = [B[1] / 2, B[1] * 1.5 + BF], TOP = [B[1] + BF, 2 * (B[1] + BF)];
   // box: centre, half size, heading; kind chooses the printed panel
@@ -550,12 +552,12 @@ function buildTrack(def) {
   };
   const block = (x, y, z, hx, hy, hz, yaw, id) => solids.push({ x, y, z, hx, hy, hz, c: Math.cos(yaw * RAD), s: Math.sin(yaw * RAD), id }); // what a drone hits, not drawn
   for (const key in def.s) {
-    const d = def.s[key], [kind, x, z] = d; gid++;
+    const d = def.s[key], [kind, x, z] = d; gid++; fit(d[6] || usual);
     if (kind == 'flag') {
       const y0 = d[4] || 0; box(x, y0 + 1.25, z, .014, 1.25, .014, 0, STEEL, 'pipe', gid, false); block(x, y0 + 1.5, z, .018, 1.5, .018, 0, gid); structs[key] = { kind, x, z, y0, id: gid, tint: d[3] == 'white' ? WHITE : RED }; continue; // d[4]: base height, for a flag on top of a gate post
     }
     const yaw = d[3], r = [Math.cos(yaw * RAD), Math.sin(yaw * RAD)], at = u => [x + r[0] * u, z + r[1] * u], G = gid;
-    const st = structs[key] = { kind, x, z, yaw, id: gid, levels: [] }, mixed = d[5] == 'blue' || d[5] == 'yellow', A = d[5] == 'white' ? WHITE : RED, O = c => c == RED ? WHITE : RED;
+    const st = structs[key] = { kind, x, z, yaw, id: gid, levels: [], W, H }, mixed = d[5] == 'blue' || d[5] == 'yellow', A = d[5] == 'white' ? WHITE : RED, O = c => c == RED ? WHITE : RED;
     /* tools for one upright plane: u runs along it, y up */
     const plane = (yw, ox = x, oz = z) => {
       const c = Math.cos(yw * RAD), q = Math.sin(yw * RAD), dr = (u, y, hx, hy, hz, tint, k) => box(ox + c * u, y, oz + q * u, hx, hy, hz, yw, tint, k, G, false);
@@ -589,7 +591,7 @@ function buildTrack(def) {
       }; return T;
     }, Q = plane(yaw), E = W / 2 + FO - PR, hang = (q, i, side, top, word) => { const y0 = MID[i] - H / 2; for (const s of [-1, 1]) q.leg(s * E, y0); q.sill(y0, top); q.frame(y0, side, top, { word }); if (!i) { const b = (y0 - 2 * PR - .015 - CW) / 2; q.cloth(0, b, W / 2 + CW, b, top, 'blank'); q.hit(0, b, W / 2 + FO, b); } }, UP = H + FO, legs = y => { for (const s of [-1, 1]) Q.leg(s * E, y); }; // UP: the upper opening of a ladder starts on the lower gate's beam
     const single = (y0, o) => { Q.frame(y0, mixed ? WHITE : A, A, o); st.levels.push(y0 + H / 2); }, ladder = (q, lo, lt, hi, ht, o = {}) => { q.frame(0, lo, lt, { ...o, ground: true }); q.frame(UP, hi, ht, o); };
-    if (hole) {
+    if (hole && !d[6] && /^(gate|double|cube|fence)$/.test(kind)) {
       st.levels = kind == 'double' || (kind == 'cube' && d[4]) ? MID : [MID[0]];
       if (kind == 'gate') hang(Q, 0, mixed ? WHITE : A, A, key == 'S' ? 'start' : ''); if (kind == 'double') { hang(Q, 1, RED, WHITE); hang(Q, 0, mixed ? WHITE : RED, mixed ? RED : WHITE); }
       if (kind == 'cube') { // the box keeps its size: four corner posts and a ring of pipe on top to dive into, with a small gate in the middle of every side
@@ -598,7 +600,17 @@ function buildTrack(def) {
     }
     if (kind == 'gate') single(0, { ground: true, word: key == 'S' ? 'start' : '' });
     if (kind == 'high') { const y0 = d[4]; legs(y0); Q.sill(y0, mixed ? RED : O(A)); single(y0, {}); }
-    if (kind == 'double') { ladder(Q, mixed ? WHITE : RED, mixed ? RED : WHITE, RED, WHITE); st.levels.push(H / 2, UP + H / 2); }
+    if (kind == 'double') { ladder(Q, mixed ? WHITE : RED, mixed ? RED : WHITE, RED, WHITE); st.levels.push(H / 2, UP + H / 2); for (let i = 2; i < (d[4] || 2); i++) { Q.frame(UP * i, i % 2 ? RED : WHITE, i % 2 ? WHITE : RED); st.levels.push(UP * i + H / 2); } } // d[4]: how many on top of each other, 2 if it is not given
+    if (kind == 'hoop') { // a round gate of padded tube in red and white, on two legs. d[4]: height of its lower edge
+      const t = .1, R = W / 2, y = d[4] + t + t + R, n = Math.max(16, Math.round(2 * Math.PI * R / .4 / 2) * 2), a = (R + t) * Math.SQRT1_2; st.levels.push(y); st.o = y + R + 2 * t;
+      boxes.push({ x, y, z, c: r[0], s: r[1], kind: 'ring', R, t, a0: 0, a1: 2 * Math.PI, n, tint: A, tint2: O(A), id: G }); for (let i = 0, k = Math.ceil(2 * Math.PI * (R + t) / .15); i < k; i++) { const g = i / k * 2 * Math.PI, [X, Z] = at(Math.cos(g) * (R + t)); solids.push({ x: X, y: y + Math.sin(g) * (R + t), z: Z, r: t, id: G }); }
+      for (const s of [-1, 1]) { Q.up(s * a, 0, y - a, .02); Q.hit(s * a, (y - a) / 2, .02, (y - a) / 2, .02); }
+    }
+    if (kind == 'arch') { // a blown-up arch: thick legs and a round top
+      const t = .28, R = W / 2, y = Math.max(0, H - R), k = Math.min(1, H / R), n = Math.max(12, Math.round(Math.PI * R / .5 / 2) * 2); st.levels.push(H / 2); st.o = H + 2 * t; // k: a low, wide arch is pressed flat
+      boxes.push({ x, y, z, c: r[0], s: r[1], kind: 'ring', R, t, k, a0: 0, a1: Math.PI, n, tint: A, tint2: O(A), id: G }); for (const s of [-1, 1]) if (y > 0) { Q.up(s * (R + t), 0, y, t, A); Q.hit(s * (R + t), y / 2, t, y / 2, t); }
+      for (let i = 0, m = Math.ceil(Math.PI * (R + t) / .3); i <= m; i++) { const g = i / m * Math.PI, [X, Z] = at(Math.cos(g) * (R + t)); solids.push({ x: X, y: y + Math.sin(g) * (R + t) * k, z: Z, r: t, id: G }); }
+    }
     if (kind == 'fence') { const L = d[4]; Q.wall(-L / 2, 0, .05, 1.2, WHITE); Q.wall(0, L / 2, .05, 1.2, WHITE, { posts: [L / 2] }); }
     if (kind == 'tower') { legs(UP); Q.sill(UP, RED); single(UP, {}); st.levels.unshift(0); } // raised gate on open legs
     if (kind == 'cube') { // four gates in a square with an open top, sharing their corner posts; d[4]: two storeys, red below and white above
@@ -635,22 +647,22 @@ function buildTrack(def) {
       knots.push({ p: [st.x + r[0] * 1.15, 1.35, st.z + r[1] * 1.15], n, i: passes.length - 1 }); continue;
     }
     if (st.kind == 'cube' && e[1] == 'in') { passes.push({ p: [st.x, st.top, st.z], n: [0, -1, 0], w: 2 * st.o - .1, h: 2 * st.o - .1, yaw: st.yaw, id: st.id, label: 'DIVE' }); knots.push({ p: [st.x, st.top, st.z], n: [0, -1, 0], i: passes.length - 1 }); continue; }
-    if (st.kind == 'cube') { const n = heading(st.yaw), y = st.levels[e[2] || 0], p = [st.x + n[0] * st.o, y, st.z + n[2] * st.o]; passes.push({ p, n, w: W, h: H, id: st.id, label: 'GATE', hint: 'OUT THE SIDE' }); knots.push({ p, n, i: passes.length - 1 }); continue; }
-    if (st.kind == 'dive') { passes.push({ p: [st.x, st.y, st.z], n: [0, -1, 0], w: W, h: W, yaw: st.yaw, id: st.id, label: 'DIVE' }); knots.push({ p: [st.x, st.y, st.z], n: [0, -1, 0], i: passes.length - 1 }); continue; }
+    if (st.kind == 'cube') { const n = heading(st.yaw), y = st.levels[e[2] || 0], p = [st.x + n[0] * st.o, y, st.z + n[2] * st.o]; passes.push({ p, n, w: st.W, h: st.H, id: st.id, label: 'GATE', hint: 'OUT THE SIDE' }); knots.push({ p, n, i: passes.length - 1 }); continue; }
+    if (st.kind == 'dive') { passes.push({ p: [st.x, st.y, st.z], n: [0, -1, 0], w: st.W, h: st.W, yaw: st.yaw, id: st.id, label: 'DIVE' }); knots.push({ p: [st.x, st.y, st.z], n: [0, -1, 0], i: passes.length - 1 }); continue; }
     const n = heading(st.yaw + (dir < 0 ? 180 : 0)), y = st.levels[e[2] ?? (st.kind == 'tower' ? 1 : 0)];
-    passes.push({ p: [st.x, y, st.z], n, w: W, h: H, id: st.id, label: 'GATE', hint: st.levels.length > 1 && st.kind != 'tower' ? (y > st.levels[0] ? 'TOP GATE' : 'LOWER GATE') : st.kind == 'tower' || st.kind == 'high' ? 'HIGH GATE' : 'GATE' }); knots.push({ p: [st.x, y + (y < 1 ? 0.12 : 0), st.z], n, i: passes.length - 1 });
+    passes.push({ p: [st.x, y, st.z], n, w: st.W, h: st.kind == 'hoop' ? st.W : st.H, ...(st.kind == 'hoop' ? { round: 1 } : {}), id: st.id, label: 'GATE', hint: st.levels.length > 1 && st.kind != 'tower' ? (y == st.levels.at(-1) ? 'TOP GATE' : y > st.levels[0] ? 'MIDDLE GATE' : 'LOWER GATE') : st.kind == 'tower' || st.kind == 'high' ? 'HIGH GATE' : 'GATE' }); knots.push({ p: [st.x, y + (y < 1 ? 0.12 : 0), st.z], n, i: passes.length - 1 });
   }
   for (const p of passes) { // window axes: u across, v up
     p.u = p.n[1] ? [Math.cos(p.yaw * RAD), 0, Math.sin(p.yaw * RAD)] : [-p.n[2], 0, p.n[0]]; p.v = p.n[1] ? [Math.sin(p.yaw * RAD), 0, -Math.cos(p.yaw * RAD)] : [0, 1, 0];
   }
   for (const p of passes) p.aim ??= p.label == 'OVER' ? [p.p[0], p.p[1] - p.h / 2 + 1.4, p.p[2]] : p.p, p.hint ??= p.label == 'FLAG' ? (p.side > 0 ? 'FLAG ON LEFT' : 'FLAG ON RIGHT') : p.label == 'DIVE' ? 'DIVE DOWN' : 'OVER THE TOP';
-  const T = { def, W, H, boxes, solids, structs, passes, knots };
+  fit(usual); const T = { def, W, H, boxes, solids, structs, passes, knots };
   const L = def.pace && lapLine(def.pro, solids, hole && passes.map(p => p.label == 'GATE' ? { ...p, w: B[0], h: B[1] } : p)); T.path = buildPath(knots, L ? L.p : def.line, L && passes); if (L) L.onto(T.path); turns(T); return shrink(T, SCALE);
 }
 /* from real sizes to the scale of the sim: everything on the track and the line through it */
 function shrink(T, k) {
   const m = (o, ...f) => { for (const n of f) if (o[n] != null) o[n] *= k; }, v = a => a.map(x => x * k), L = T.path;
-  for (const b of new Set([...T.boxes, ...T.solids])) m(b, 'x', 'y', 'z', 'hx', 'hy', 'hz', 'r');
+  for (const b of new Set([...T.boxes, ...T.solids])) m(b, 'x', 'y', 'z', 'hx', 'hy', 'hz', 'r', 'R', 't');
   for (const n in T.structs) { const s = T.structs[n]; m(s, 'x', 'z', 'y', 'y0', 'top', 'o'); if (s.levels) s.levels = v(s.levels); }
   for (const p of T.passes) { p.aim = v(p.aim); p.p = v(p.p); m(p, 'w', 'h'); } for (const n of T.knots) n.p = v(n.p);
   L.P = L.P.map(v); m(L, 'ds', 'len'); L.K = L.K.map(q => q.map(x => x / k)); if (L.v0) { L.v0 = L.v0.map(x => x * k); L.a0 = L.a0.map(v); } m(T, 'W', 'H'); return T;
@@ -719,7 +731,7 @@ function buildPath(knots, line, passes) {
 
 /* target speed along the line for a pilot who uses `g` of cornering and tops out at `vmax` */
 function speedProfile(path, g, vmax) {
-  const { K, T, n, ds } = path, v = new Float64Array(n), at = new Float64Array(n), A = g * GRAV;
+  const { K, T, n, ds } = path, v = new Float64Array(n), at = new Float64Array(n), A = g * GRAV * SCALE;
   for (let i = 0; i < n; i++) { const k = Math.hypot(...K[i]); v[i] = Math.min(vmax, Math.sqrt(A / Math.max(k, 1e-3))); }
   const lim = (i, up) => { const c = v[i] * v[i] * Math.hypot(...K[i]) / A, s = Math.sqrt(Math.max(0.05, 1 - Math.min(1, c * c))); return Math.max(1.5, A * (up ? 0.75 : 0.6) * s + (up ? -1 : 1) * GRAV * T[i][1] * 0.6); };
   for (let r = 0; r < 2; r++) for (let i = 0; i < n; i++) { const j = (i + 1) % n; v[j] = Math.min(v[j], Math.sqrt(v[i] * v[i] + 2 * lim(i, true) * ds)); }
@@ -752,9 +764,9 @@ class Pilot {
     const cl = Math.hypot(ex, ey, ez), m = cl > 2.5 ? 2.5 / cl : 1; ex *= m; ey *= m; ez *= m;
     const v = V.v[la], a = V.A ? 0 : V.at[la], ff = V.A ? V.A[la] : [v * v * k[0], v * v * k[1], v * v * k[2]], kp = this.kp || 55, kd = this.kd || 12, ki = 10;
     this.ix = Math.max(-6, Math.min(6, this.ix + ex * ki * dt)); this.iy = Math.max(-6, Math.min(6, this.iy + ey * ki * dt)); this.iz = Math.max(-6, Math.min(6, this.iz + ez * ki * dt));
-    const im = 1 / q.M.m;
+    const im = q.M.k / q.M.m;
     const dk = Math.min(1, dt * (this.df || 500)); this.Dx = (this.Dx || 0) + (q.dx - (this.Dx || 0)) * dk; this.Dy = (this.Dy || 0) + (q.dy - (this.Dy || 0)) * dk; this.Dz = (this.Dz || 0) + (q.dz - (this.Dz || 0)) * dk;
-    let ax = ff[0] + a * tl[0] + kp * ex + kd * (v * tl[0] - q.vx) + this.ix - this.Dx * im, ay = ff[1] + a * tl[1] + kp * ey + kd * (v * tl[1] - q.vy) + this.iy - this.Dy * im + q.M.gp, az = ff[2] + a * tl[2] + kp * ez + kd * (v * tl[2] - q.vz) + this.iz - this.Dz * im;
+    let ax = ff[0] + a * tl[0] + kp * ex + kd * (v * tl[0] - q.vx) + this.ix - this.Dx * im, ay = ff[1] + a * tl[1] + kp * ey + kd * (v * tl[1] - q.vy) + this.iy - this.Dy * im + q.M.gp * q.M.k, az = ff[2] + a * tl[2] + kp * ez + kd * (v * tl[2] - q.vz) + this.iz - this.Dz * im;
     this.age += dt; if (this.age < .3) { const lim = 30 + this.age * 90, hz = Math.hypot(ax, az); ay = Math.max(ay, 11); if (hz > lim) { ax *= lim / hz; az *= lim / hz; } } // lift off before leaning in
     let L = Math.hypot(ax, ay, az); if (L < 1) { ay += 1; L = Math.hypot(ax, ay, az); }
     const ux = ax / L, uy = ay / L, uz = az / L;
@@ -774,7 +786,7 @@ class Pilot {
     const G = (this.kg || 15) * big; Ex = Ex * G + lw[0] * 0.8; Ey = Ey * G + lw[1] * 0.8; Ez = Ez * G + lw[2] * 0.8;
     const cap = v => Math.max(-1100, Math.min(1100, v / RAD)), sm = Math.min(1, dt * 220);
     this.sr += (cap(-(q.r02 * Ex + q.r12 * Ey + q.r22 * Ez)) - this.sr) * sm; this.sp += (cap(-(q.r00 * Ex + q.r10 * Ey + q.r20 * Ez)) - this.sp) * sm; this.sy += (cap(-(q.r01 * Ex + q.r11 * Ey + q.r21 * Ez)) * 0.8 - this.sy) * sm;
-    const need = (ax * q.r01 + ay * q.r11 + az * q.r21) * q.M.m / 4, va = (q.vx * q.r01 + q.vy * q.r11 + q.vz * q.r21) * q.M.air, vh2 = Math.max(0, (v0 * q.M.air) ** 2 - va * va);
+    const need = (ax * q.r01 + ay * q.r11 + az * q.r21) / im / 4, va = (q.vx * q.r01 + q.vy * q.r11 + q.vz * q.r21) * q.M.air, vh2 = Math.max(0, (v0 * q.M.air) ** 2 - va * va);
     const thr = c < 0.1 ? 0 : dutyForThrust(q.M, Math.max(0, need) / (1 + q.M.tl * vh2 / (vh2 + 260)), va, Math.max(15, q.vbat)); this.thr += (thr - this.thr) * Math.min(1, dt * 150);
   }
 }
@@ -784,7 +796,7 @@ function crossed(p, ax, ay, az, bx, by, bz, pad = 0.03) {
   const n = p.n, d0 = (ax - p.p[0]) * n[0] + (ay - p.p[1]) * n[1] + (az - p.p[2]) * n[2], d1 = (bx - p.p[0]) * n[0] + (by - p.p[1]) * n[1] + (bz - p.p[2]) * n[2];
   if (d0 >= 0 || d1 < 0) return 0; const f = d0 / (d0 - d1), x = ax + (bx - ax) * f - p.p[0], y = ay + (by - ay) * f - p.p[1], z = az + (bz - az) * f - p.p[2];
   const u = Math.abs(x * p.u[0] + y * p.u[1] + z * p.u[2]), v = Math.abs(x * p.v[0] + y * p.v[1] + z * p.v[2]);
-  return u <= p.w / 2 + pad && v <= p.h / 2 + pad ? 1 : u < p.w / 2 + 5 && v < p.h / 2 + 5 ? -1 : 0;
+  return (p.round ? Math.hypot(u, v) <= p.w / 2 + pad : u <= p.w / 2 + pad && v <= p.h / 2 + pad) ? 1 : u < p.w / 2 + 5 && v < p.h / 2 + 5 ? -1 : 0;
 }
 const SKILLS = { club: { g: 2.2, v: 18 }, fast: { g: 3.1, v: 26 }, pro: { g: 4.1, v: 33 } };
 if (typeof module !== 'undefined') module.exports = { centre, TRACK_DEFS, buildTrack, Pilot, Solids, crossed, SKILLS, speedProfile };
@@ -881,19 +893,57 @@ void main(){vec2 q=v*uA,g=q*.5+.5,sg=v*.5+.5;float t=fract(uT*.731);vec3 c=vec3(
 const CAM_PY = .0105, CAM_PZ = .0577, CAM_L = .0155, PROP_Y = .022; // camera and prop-disc position on the quad, metres
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
+/* the things a track file puts around the course: trees, bushes, railings, buildings. Sizes in the file are real ones */
+const PAINT = { red: [.62, .04, .05], white: [.8, .8, .8], black: [.03, .03, .035], grey: [.3, .31, .32], gray: [.3, .31, .32], silver: [.5, .51, .53], blue: [.05, .16, .5], green: [.08, .22, .07], yellow: [.8, .55, .04], orange: [.8, .28, .03], brown: [.2, .115, .06], beige: [.55, .47, .35], brick: [.36, .13, .08], pink: [.75, .25, .38], purple: [.26, .08, .4] };
+const paint = (c, def) => c && c[0] == '#' ? [1, 3, 5].map(i => (parseInt(c.slice(i, i + 2), 16) / 255) ** 2.2) : PAINT[c] || def;
+function ownScenery(T, trees, add, roofs) {
+  const K = SCALE, S = T.solids, round = (x, y, z, r) => S.push({ x, y, z, r }), crown = (x, y, z, a, b) => { // a round crown, a wide and b high, out of balls
+    if (b >= a) { const n = Math.ceil((b - a) / (a * .8)); for (let i = 0; i <= n; i++) round(x, y + (n ? (2 * i / n - 1) * (b - a) : 0), z, a * .92); } else { round(x, y, z, b); const n = Math.min(14, Math.ceil(6.3 * (a - b) / (b * 1.1))); for (let i = 0; i < n; i++) round(x + Math.cos(i / n * 6.283) * (a - b * .92), y, z + Math.sin(i / n * 6.283) * (a - b * .92), b * .92); if (a > 2.4 * b) for (let i = 0; i < 6; i++) round(x + Math.cos(i * 1.047) * (a - b) * .5, y, z + Math.sin(i * 1.047) * (a - b) * .5, b); } };
+  const W0 = [5.6, 3.5, 3.9], H0 = [7.5, 8.8, 8.6]; let bars = 0; for (const e of T.def.scene) if (e.k == 'railing') for (let i = 1; i < e.p.length; i++) bars += Math.hypot(e.p[i][0] - e.p[i - 1][0], e.p[i][1] - e.p[i - 1][1]); const gap = Math.max(.2, bars / 1500);
+  T.def.scene.forEach((e, q) => {
+    const rnd = mulberry(q * 131 + 7), x = e.x * K, z = e.z * K, h = e.h * K, w = (e.w || 0) * K, d = (e.d || 0) * K, yaw = e.yaw || 0, c = Math.cos(yaw * RAD), s = Math.sin(yaw * RAD), put = (u, y, v, hu, hy, hv, tint, solid = true, kind) => add(x + c * u - s * v, y, z + s * u + c * v, hu, hy, hv, yaw, tint, solid, kind), leaf = (x, z, w, h, sink, kind = 0) => { const a = w / W0[kind], b = h / (sink ? 4.25 : H0[kind]); trees.push({ x, y: sink ? -3.4 * b : 0, z, s: a, h: b / a, a: rnd() * 6.283, tint: rnd(), kind, own: 1 }); return [a, b]; };
+    if (e.k == 'tree') {
+      const [a, b] = leaf(x, z, w, h, 0, e.v), t = Math.max(.08, [.17, .1, .13][e.v] * a); S.push({ x, y: h * .25, z, hx: t, hy: h * .25 + .2, hz: t, c: 1, s: 0, soft: 0 });
+      if (e.v == 2) for (const [y, r] of [[2.1, 1.45], [3.7, 1.15], [5.3, .8], [6.8, .45]]) crown(x, y * b, z, r * a, Math.min(r * a, .9 * b)); else crown(x, (e.v ? 5.7 : 5) * b, z, (e.v ? 1.35 : 2.35) * a, (e.v ? 2.7 : 2.1) * b);
+    } else if (e.k == 'bush') { leaf(x, z, w, h, 1); crown(x, h * .45, z, w * .42, h * .5); }
+    else if (e.p) for (let i = 1; i < e.p.length; i++) {
+      const [x0, z0] = e.p[i - 1].map(v => v * K), [x1, z1] = e.p[i].map(v => v * K), L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(z1 - z0, x1 - x0) / RAD, at = t => [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t], mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+      if (e.k == 'railing') { // posts, two rails and thin bars
+        const tint = paint(e.c, [.17, .19, .2]), n = Math.max(1, Math.round(L / 2.3)), m = Math.max(1, Math.round(L / gap)); for (let j = i > 1 ? 1 : 0; j <= n; j++) { const [X, Z] = at(j / n); add(X, h / 2, Z, .03, h / 2, .03, 0, tint, false, 'pipe'); }
+        for (const y of h > .7 ? [h - .04, .12] : [h - .04]) add(mx, y, mz, L / 2, .02, .02, a, tint, false, 'pipe'); if (h > .7) for (let j = 1; j < m; j++) { const [X, Z] = at(j / m); add(X, h / 2 + .04, Z, .008, h / 2 - .08, .008, a, tint, false, 'bar'); } S.push({ x: mx, y: h / 2, z: mz, hx: L / 2, hy: h / 2, hz: .03, c: Math.cos(a * RAD), s: Math.sin(a * RAD) });
+      } else if (e.k == 'wall') add(mx, h / 2, mz, L / 2 + w / 2, h / 2, w / 2, a, paint(e.c, [.42, .41, .39]));
+      else { const n = Math.max(1, Math.round(L / Math.max(.5, w * .55))); for (let j = i > 1 ? 1 : 0; j <= n; j++) { const [X, Z] = at(j / n); leaf(X, Z, w * 1.25, h * (.96 + .08 * rnd()), 1); } S.push({ x: mx, y: h / 2, z: mz, hx: L / 2 + w * .4, hy: h * .47, hz: w * .45, c: Math.cos(a * RAD), s: Math.sin(a * RAD) }); }
+    }
+    else if (e.k == 'shelter') { // a roof on posts, with a bench at the back
+      const wood = [.17, .1, .055], n = Math.max(1, Math.round(w / 3)); for (let i = 0; i <= n; i++) for (const b of [-1, 1]) put((i / n * 2 - 1) * (w / 2 - .08), h * .44, b * (d / 2 - .08), .055, h * .44, .055, wood); for (let i = 0; i < 4; i++) put(0, h * (.9 + i * .032), 0, w / 2 + .15, h * .017, (d / 2 + .2) * (1 - i * .23), paint(e.c, [.2, .075, .05])); put(0, .38, -d / 2 + .35, w / 2 - .3, .03, .17, wood);
+    } else if (e.k == 'tent') { const r = Math.min(w, d) / 2, t = paint(e.c, TINTS.blue); for (const a of [-1, 1]) for (const b of [-1, 1]) put(a * (w / 2 - .06), h * .45, b * (d / 2 - .06), .025, h * .45, .025, [.6, .6, .62]); put(0, h * .92, 0, w / 2, h * .05, d / 2, t); if (!yaw) roofs.push([x, h * .97, z, r, h * .33, t]); else put(0, h * 1.02, 0, w / 4, h * .06, d / 4, t); }
+    else if (e.k == 'building') {
+      const t = paint(e.c, [.5, .46, .4]); put(0, h / 2, 0, w / 2, h / 2, d / 2, t); put(0, h + .06, 0, w / 2 + .15, .08, d / 2 + .15, [.1, .1, .11]); const fl = Math.max(1, Math.floor(h / 2.5)), fh = h / fl, glass = [.07, .1, .13];
+      for (const [len, o, side] of [[w, d / 2, 0], [d, w / 2, 1]]) { const n = Math.min(24, Math.floor(len / 2.2)); for (let f = 0; f < Math.min(fl, 12); f++) for (let i = 0; i < n; i++) for (const b of [-1, 1]) { const u = ((i + .5) / n - .5) * len, y = fh * (f + .55), hy = Math.min(.55, fh * .22), hw = Math.min(.5, len / n * .28); if (side) put(b * (o + .005), y, u, .012, hy, hw, glass, false); else put(u, y, b * (o + .005), hw, hy, .012, glass, false); } }
+    } else if (e.k == 'block') put(0, h / 2, 0, w / 2, h / 2, d / 2, paint(e.c, [.36, .37, .38]));
+    else if (e.k == 'pole' || e.k == 'lamp') { const r = Math.max(.012, w / 2); add(x, h / 2, z, r, h / 2, r, 0, paint(e.c, [.3, .31, .32]), true, 'pipe'); if (e.k == 'lamp') { put(.35, h - .03, 0, .4, .025, .03, [.3, .31, .32]); put(.72, h - .06, 0, .17, .035, .08, [.75, .74, .66]); } }
+    else if (e.k == 'car' || e.k == 'van') { const van = e.k == 'van', t = paint(e.c, van ? [.75, .76, .77] : [.09, .16, .3]), dark = [.04, .055, .07]; put(0, h * (van ? .56 : .42), 0, w / 2, h * (van ? .4 : .2), d / 2, t); if (van) put(0, h * .74, -d * .485, w * .44, h * .15, .1, dark); else { put(0, h * .76, d * .04, w * .43, h * .17, d * .27, dark); put(0, h * .95, d * .04, w * .41, h * .03, d * .22, t); } for (const a of [-1, 1]) for (const b of [-1, 1]) put(a * w * .45, h * .19, b * d * .31, .1, h * .19, h * .19, [.025, .025, .03], false); }
+    else if (e.k == 'goal') { const t = paint(e.c, [.85, .85, .85]), r = .05; for (const a of [-1, 1]) { put(a * w / 2, h / 2, 0, r, h / 2, r, t, true, 'pipe'); put(a * w / 2, h * .35, d, .025, h * .35, .025, t, true, 'pipe'); add(x + c * a * w / 2 - s * d / 2, .03, z + s * a * w / 2 + c * d / 2, d / 2, .025, .025, yaw + 90, t, false, 'pipe'); } put(0, h, 0, w / 2 + r, r, r, t, true, 'pipe'); put(0, h * .7, d, w / 2, .025, .025, t, true, 'pipe'); }
+    else if (e.k == 'bench' || e.k == 'table') { const t = paint(e.c, [.22, .13, .07]); put(0, h - .025, 0, w / 2, .025, d / 2, t); for (const a of [-1, 1]) put(a * w * .38, h / 2 - .02, 0, .035, h / 2 - .02, d * .4, [.12, .12, .13]); }
+    else if (e.k == 'cone') { const t = paint(e.c, [.95, .3, .02]); for (let i = 0; i < 4; i++) put(0, h * (.125 + i * .25), 0, w / 2 * (1 - i * .25), h * .125, w / 2 * (1 - i * .25), i == 2 ? [.85, .85, .85] : t); }
+  });
+}
 /* trees, tents, van and stands around a track; adds what you can hit to the track's solids */
 function buildScenery(T) {
   const P = T.path.P; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[2]); z1 = Math.max(z1, p[2]); }
   const M = T.def.margin || 9; T.field = { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, sx: x1 - x0 + 2 * M, sz: z1 - z0 + 2 * M }; const F = T.field, rnd = mulberry(T.def.id.length * 977 + 13), trees = [], hx = F.sx / 2, hz = F.sz / 2;
+  const own = T.def.scene?.length ? T.def.scene.flatMap(e => (e.p || [[e.x, e.z]]).map(p => [p[0] * SCALE, p[1] * SCALE, Math.max(e.w || 0, e.d || 0) / 2 * SCALE])) : null, box = own && [Math.min(...own.map(p => p[0] - p[2])), Math.max(...own.map(p => p[0] + p[2])), Math.min(...own.map(p => p[1] - p[2])), Math.max(...own.map(p => p[1] + p[2]))]; // where the track's own scenery stands
+  const off = own ? Math.max(0, box[3] + 5 - (F.cz + hz + 2)) : 0; // the pilots' area moves back behind it
   for (let i = 0; i < 1600 && trees.length < 230; i++) {
     const a = rnd() * 6.283, d = 5 + rnd() ** 1.7 * 58, c = Math.cos(a), s = Math.sin(a), k = Math.min(hx / Math.max(1e-6, Math.abs(c)), hz / Math.max(1e-6, Math.abs(s))), x = F.cx + c * (k + d), z = F.cz + s * (k + d);
-    if (z > F.cz + hz - 1 && Math.abs(x - F.cx) < 24 && z < F.cz + hz + 20) continue; // pilots' area
+    if (z > F.cz + hz - 1 && Math.abs(x - F.cx) < 24 && z < F.cz + hz + 20 + off) continue; // pilots' area
+    if (own && x > box[0] - 3 && x < box[1] + 3 && z > box[2] - 3 && z < box[3] + 3) continue;
     if (trees.some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < (d < 16 ? 24 : 11))) continue;
     const kind = rnd() < .42 ? 0 : rnd() < .45 ? 1 : 2; trees.push({ x, z, s: .8 + rnd() * .65, h: .9 + rnd() * .3, a: rnd() * 6.283, tint: rnd(), kind });
   }
   for (const t of trees) { const h = [2.6, 3.4, 1.6][t.kind] * t.s * t.h, r = [2.3, 1.45, 1.5][t.kind] * t.s, cy = [5.2, 5.8, 4][t.kind] * t.s * t.h; T.solids.push({ x: t.x, y: h / 2, z: t.z, hx: .16, hy: h / 2 + .5, hz: .16, c: 1, s: 0, soft: 0 }, { x: t.x, y: cy, z: t.z, r }); if (t.kind) T.solids.push({ x: t.x, y: cy * .62, z: t.z, r: r * .9 }); }
-  const props = [], add = (x, y, z, hx, hy, hz, yaw, tint, solid = true) => { const c = Math.cos(yaw * RAD), s = Math.sin(yaw * RAD), b = { x, y, z, hx, hy, hz, c, s, tint, kind: 'plain', id: 0 }; props.push(b); if (solid) T.solids.push(b); };
-  const pz = F.cz + hz + 6, roofs = [];
+  const props = [], add = (x, y, z, hx, hy, hz, yaw, tint, solid = true, kind = 'plain') => { const c = Math.cos(yaw * RAD), s = Math.sin(yaw * RAD), b = { x, y, z, hx, hy, hz, c, s, tint, kind, id: 0 }; if (kind == 'bar') { b.kind = 'pipe'; b.st = 1; } else if (Math.max(hx, hy, hz) > 6) b.st = Math.max(hx, hy, hz) / 11; props.push(b); if (solid) T.solids.push(b); };
+  const pz = F.cz + hz + 6 + off, roofs = []; if (own) ownScenery(T, trees, add, roofs);
   [[-10, TINTS.blue], [-5.5, TINTS.white], [-1, TINTS.red]].forEach(([dx, t]) => { const X = F.cx + dx, Z = pz; for (const a of [-1, 1]) for (const b of [-1, 1]) add(X + a * 1.45, 1.05, Z + b * 1.45, .025, 1.05, .025, 0, [.6, .6, .62]); add(X, 2.18, Z, 1.55, .12, 1.55, 0, t); roofs.push([X, 2.3, Z, 1.55, .85, t]); add(X, .72, Z + .3, .9, .02, .38, 0, [.75, .74, .7]); for (const a of [-1, 1]) add(X + a * .8, .35, Z + .3, .02, .35, .3, 0, [.3, .3, .32]); add(X - .3, .85, Z + .3, .16, .11, .1, 14, [.1, .1, .11]); add(X + .45, .8, Z + .25, .2, .06, .13, -8, [.75, .3, .05]); });
   const vx = F.cx + 7, vz = pz + 2; add(vx, 1.25, vz, 2.5, .85, .98, 4, [.82, .83, .84]); add(vx + 2.75, .95, vz + .18, .5, .55, .95, 4, [.82, .83, .84]); add(vx + 2.3, 1.55, vz + .15, .62, .42, .9, 4, [.05, .07, .09]); for (const a of [-1.6, 1.9]) for (const b of [-1, 1]) add(vx + a, .36, vz + b * .9 + a * .07, .36, .36, .12, 4, [.03, .03, .035], false);
   for (let i = 0; i < 13; i++) { const x = F.cx - 15 + i * 2.5; add(x, .8, pz - 4, .025, .8, .025, 0, [.85, .45, .05]); if (i) add(x - 1.25, 1.5, pz - 4, 1.25, .03, .004, 0, [.95, .95, .92], false); }
@@ -982,12 +1032,16 @@ class Gfx {
   tri(o, a, b, c, n, uv, col, id) { [a, b, c].forEach((p, i) => o.push(...p, ...n, ...uv[i], ...col, id)); }
   boxGeo(o, b, id = b.id) {
     const R = (x, y, z) => [b.x + b.c * x - b.s * z, b.y + y, b.z + b.s * x + b.c * z], N = (x, y, z) => [b.c * x - b.s * z, y, b.s * x + b.c * z], { hx, hy, hz } = b, S = 1024, reg = (k) => { const a = ATLAS[k]; return [a[0] / S, a[1] / S, (a[0] + a[2]) / S, (a[1] + a[3]) / S]; }, pl = reg('plain');
-    const step = id > 0 ? .17 : id < 0 ? 9 : .55; // small enough pieces that straight edges bend the way the lens bends them
+    const step = b.st || (id > 0 ? .17 : id < 0 ? 9 : .55); // small enough pieces that straight edges bend the way the lens bends them
     const face = (p, n, r) => {
       const [u0, v0, u1, v1] = r, L = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), nu = Math.ceil(L(p[0], p[1]) / step), nv = Math.ceil(L(p[0], p[3]) / step), m = N(...n);
       const at = (i, j) => { const a = i / nu, c = j / nv, k = [(1 - a) * (1 - c), a * (1 - c), a * c, (1 - a) * c]; return [R(...[0, 1, 2].map(q => p[0][q] * k[0] + p[1][q] * k[1] + p[2][q] * k[2] + p[3][q] * k[3])), [u0 + (u1 - u0) * a, v1 + (v0 - v1) * c]]; };
       for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const A = at(i, j), B = at(i + 1, j), C = at(i + 1, j + 1), D = at(i, j + 1); this.tri(o, A[0], B[0], C[0], m, [A[1], B[1], C[1]], b.tint, id); this.tri(o, A[0], C[0], D[0], m, [A[1], C[1], D[1]], b.tint, id); }
     };
+    if (b.kind == 'ring') { // a tube bent into a circle or a part of one, striped in two colours. R: inner radius, t: radius of the tube, k: pressed flat
+      const N_ = b.n * 2, K = 10, k = b.k || 1, uv = [[.015, .015], [.016, .015], [.015, .016]], P = (i, j) => { const a = b.a0 + (b.a1 - b.a0) * i / N_, f = j / K * 6.28319, q = b.R + b.t + Math.cos(f) * b.t, ca = Math.cos(a), sa = Math.sin(a); return [...R(ca * q, sa * (b.R + b.t) * k + sa * Math.cos(f) * b.t, Math.sin(f) * b.t), ...N(ca * Math.cos(f), sa * Math.cos(f), Math.sin(f))]; };
+      for (let i = 0; i < N_; i++) { const col = (i >> 1) % 2 ? b.tint2 : b.tint; for (let j = 0; j < K; j++) { const A = P(i, j), B = P(i + 1, j), C = P(i + 1, j + 1), D = P(i, j + 1); for (const v of [A, B, C, A, C, D]) o.push(...v, ...uv[0], ...col, id); } } return;
+    }
     if (b.kind == 'pipe') { // round, along its longest side
       const ax = hy >= hx, l = ax ? hy : hx, r = ax ? hx : hy, K = r > .02 ? 8 : 6, n = Math.max(1, Math.ceil(2 * l / step)), uv = [[.015, .015], [.016, .015], [.015, .016]], P = (t, a, k) => { const c = Math.cos(a) * k, s = Math.sin(a) * k; return ax ? [c, t, s] : [t, c, s]; };
       const push = (t, a) => o.push(...R(...P(t, a, r)), ...N(...(ax ? [Math.cos(a), 0, Math.sin(a)] : [0, Math.cos(a), Math.sin(a)])), ...uv[0], ...b.tint, id);
@@ -1033,7 +1087,7 @@ class Gfx {
     for (const [x, y, z, h, e, t] of T.roofs) for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, b = a + Math.PI / 2, m = a + Math.PI / 4, R = h * 1.414, u = [[.015, .015], [.016, .015], [.015, .016]]; const nn = [Math.cos(m) * .48, .87, Math.sin(m) * .48], mid = (p, q) => p.map((v, k) => (v + q[k]) / 2), split = (A, B, C, d) => { if (!d) return this.tri(o, A, B, C, nn, u, t, 0); const p = mid(A, B), q = mid(B, C), w = mid(C, A); split(A, p, w, d - 1); split(p, B, q, d - 1); split(w, q, C, d - 1); split(p, q, w, d - 1); }; split([x + Math.cos(b) * R, y, z + Math.sin(b) * R], [x + Math.cos(a) * R, y, z + Math.sin(a) * R], [x, y + e, z], 2); }
     if (this.vStatic) { gl.deleteVertexArray(this.vStatic); for (const v of this.vTI) gl.deleteBuffer(v.b); gl.deleteVertexArray(this.vLine); }
     this.vStatic = this.vao([[0, 3], [1, 3], [2, 2], [3, 3], [4, 1]], new Float32Array(o));
-    this.vTI = [0, 1, 2].map(k => { const L = T.trees.filter(t => t.kind == k), d = new Float32Array(L.flatMap(t => [t.x, 0, t.z, t.s, t.a, t.tint, t.h, 0])); gl.bindVertexArray(this.vTree[k]); return { n: L.length, b: this.attach([[5, 4, 1], [6, 4, 1]], d) }; });
+    this.vTI = [0, 1, 2].map(k => { const L = T.trees.filter(t => t.kind == k), d = new Float32Array(L.flatMap(t => [t.x, t.y || 0, t.z, t.s, t.a, t.tint, t.h, 0])); gl.bindVertexArray(this.vTree[k]); return { n: L.length, b: this.attach([[5, 4, 1], [6, 4, 1]], d) }; });
     const P = T.path, L = []; let s = [1, 0, 0]; for (let i = 0; i < P.n; i += 5) { const t = P.T[i]; let x = [-t[2], 0, t[0]], l = Math.hypot(...x); if (l > .25) { x = x.map(v => v / l); if (Math.abs(t[1]) > .4 && x[0] * s[0] + x[2] * s[2] < 0) x = x.map(v => -v); s = x; } L.push(...P.P[i], ...t, ...s, i); } this.lineN = L.length / 10; this.lineD = new Float32Array(L); this.vLine = this.vao([[0, 3, 1], [1, 3, 1], [2, 3, 1], [3, 1, 1]], new Float32Array([...L, ...L]));
     // worn grass under the low parts of the line
     const F = T.field, W = document.createElement('canvas'); W.width = W.height = 1024; const g = W.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024); g.filter = 'blur(5px)'; g.lineCap = 'round'; const X = p => (p[0] - F.cx + F.sx / 2) / F.sx * 1024, Z = p => (p[2] - F.cz + F.sz / 2) / F.sz * 1024; g.strokeStyle = '#fff';
@@ -1246,7 +1300,10 @@ if (Store.get('ver', 0) < 10) { if (cfg.fov == 132 && cfg.lens == 100) { cfg.fov
 if (Store.get('ver', 0) < 13) { try { localStorage.removeItem('fiveinch.best.butter'); } catch { } Store.set('ver', 13); } // the Flyingbutter track got gates of 50 cm
 if (Store.get('ver', 0) < 16) { try { localStorage.removeItem('fiveinch.best.mail-321af26c7b07'); } catch { } Store.set('ver', 16); } // Seskines vasara 2 got other gates, 15% smaller than in the file
 if (Store.get('ver', 0) < 17) { try { for (const k of Object.keys(localStorage)) if (k.startsWith('fiveinch.best.')) { const v = localStorage.getItem(k); localStorage.removeItem(k); if (v && v != 'null') localStorage.setItem(k.replace('.best.', '.best100.'), v); } } catch { } Store.set('ver', 17); } // 7.0: the whole sim at 85%. Old best times are put aside
-if (Store.get('ver', 0) < 18) { quadCfg.inertia = QUAD_DEFAULTS.inertia; if (Store.get('quad', null)) Store.set('quad', quadCfg); for (const b of ['own', 'drip', 'mrsim', 'bbq']) { const u = Store.get('setup.' + b, null); if (u?.quad) { u.quad.inertia = QUAD_DEFAULTS.inertia; Store.set('setup.' + b, u); } } Store.set('ver', 18); } // 7.5: inertia now means a heavier quad; the number of 7.4 meant something else
+if (Store.get('ver', 0) < 20) { // 7.7: measured physics for every quad, and the sliders for inertia (7.4, 7.5) and slide (7.6) are gone. Only numbers nobody touched change
+  const neu = u => { if (!u) return u; delete u.inertia; delete u.slide; const was = (m, k) => u.mass == m && u.kv == k; if (u.build == 'drip' && was(540, 2160)) { u.mass = 516; u.kv = 2110; if (u.grav == 110) u.grav = 120; } if (u.build == 'hq' && was(520, 2160)) { u.kv = 1850; u.grav = 110; } if (u.build == 'champ' && was(470, 2100) && u.grav == 120) u.grav = 110; return u; };
+  neu(quadCfg); if (Store.get('quad', null)) Store.set('quad', quadCfg); for (const b of ['own', 'drip', 'mrsim', 'bbq']) { const u = Store.get('setup.' + b, null); if (u?.quad) { neu(u.quad); Store.set('setup.' + b, u); } } Store.set('ver', 20);
+}
 if (!BUILDS[quadCfg.build]) { quadCfg.build = 'hq'; if (quadCfg.cam == 55 && pids.t && pids.rp == DRIPPUH.pids.rp) quadCfg.cam = 60; Store.set('quad', quadCfg); } // the VelociDrone-style quad of 2.8 and 2.9 is gone: back to the Drippuh
 const PROPS = { blue: [.02, .16, .42], pink: [.72, .05, .38], grey: [.16, .17, .19] };
 const saveAll = () => { Store.set('cfg', cfg); Store.set('quad', quadCfg); Store.set('rates', rates); Store.set('pids', pids); };
@@ -1448,7 +1505,14 @@ const SHARED = [{"f":"m-321af26c7b07.xml","x":"\u003ctrack name=\"Seskines vasar
 const MAILBOX = 'https://script.google.com/macros/s/AKfycbzvlCaXyvztsFHIePutsA3Ss-lZ-4E7d0lp1nmWlbzRjtBJXFC44Xt4NP8GRmfprUUJHw/exec'; // where the sims leave tracks for everyone: the address of the owner's Google script
 const REPO = 'https://github.com/linassnarskis2011-prog/five-inch';
 const RESIZED = {}, resized = (id, x) => (RESIZED[id] || []).reduce((t, [a, b]) => t.replace(a, b), x); // changes the owner made to tracks that others shared; the shared file itself stays as it was
-const XML_KINDS = { gate: 'gate', ladder: 'double', box: 'cube', dive: 'dive', raised: 'high', tower: 'tower', spire: 'spire', tunnel: 'tunnel', hurdle: 'hurdle', fence: 'fence', flag: 'flag' }, XML_ALSO = { double: 'ladder', cube: 'box', high: 'raised', hoop: 'gate' };
+const XML_KINDS = { gate: 'gate', ladder: 'double', box: 'cube', dive: 'dive', raised: 'high', tower: 'tower', spire: 'spire', tunnel: 'tunnel', hurdle: 'hurdle', fence: 'fence', flag: 'flag', hoop: 'hoop', arch: 'arch' }, XML_ALSO = { double: 'ladder', triple: 'ladder', cube: 'box', high: 'raised', ring: 'hoop', circle: 'hoop', archway: 'arch', pylon: 'flag', cone: 'flag', pole: 'flag' };
+/* What stands around a track. h, w, d: least, most and usual height, width and depth in metres. line: follows a list of points. Also: other names people use for it */
+const SCENERY = {
+  tree: { h: [.5, 45, 8], w: [.3, 40, 0] }, bush: { h: [.2, 12, 1.5], w: [.2, 15, 2] }, hedge: { h: [.2, 8, 1.6], w: [.2, 5, 1], line: 1 }, railing: { h: [.2, 8, 1.1], line: 1 }, wall: { h: [.2, 15, 2], w: [.05, 5, .2], line: 1 },
+  shelter: { h: [1.5, 12, 2.6], w: [1, 40, 5], d: [1, 40, 4] }, tent: { h: [1.5, 10, 2.3], w: [1, 20, 3], d: [1, 20, 3] }, building: { h: [1.5, 60, 4], w: [1, 100, 8], d: [1, 100, 6] }, block: { h: [.05, 40, 1], w: [.05, 100, 1], d: [.05, 100, 1] },
+  pole: { h: [.3, 40, 5], w: [.02, 2, .1] }, lamp: { h: [1, 25, 5], w: [.02, 1, .1] }, car: { h: [1, 4, 1.5], w: [1.2, 3, 1.8], d: [2, 12, 4.3] }, van: { h: [1.5, 4, 2.3], w: [1.4, 3, 2], d: [3, 14, 5.4] }, goal: { h: [1, 4, 2.44], w: [1.5, 10, 7.32], d: [.5, 4, 1.8] }, bench: { h: [.3, 1.2, .45], w: [.5, 6, 1.6], d: [.2, 1.5, .4] }, table: { h: [.4, 1.5, .75], w: [.5, 6, 1.8], d: [.4, 3, .8] }, cone: { h: [.1, 2, .5], w: [.1, 1, .3] },
+}, SCENERY_ALSO = { spruce: 'tree', pine: 'tree', fir: 'tree', birch: 'tree', oak: 'tree', trees: 'tree', shrub: 'bush', bushes: 'bush', fence: 'railing', net: 'railing', rail: 'railing', barrier: 'wall', house: 'building', hut: 'building', shed: 'building', garage: 'building', roof: 'shelter', pavilion: 'shelter', gazebo: 'tent', canopy: 'tent', post: 'pole', mast: 'pole', streetlight: 'lamp', light: 'lamp', container: 'block', box: 'block', cube: 'block', crate: 'block', truck: 'van', bus: 'van' };
+const TREE_KINDS = { leaf: 0, birch: 1, pine: 2 }, treeKind = s => /pine|spruce|fir|conifer|needle|christmas/i.test(s) ? 2 : /birch|poplar|slim/i.test(s) ? 1 : 0;
 const XML_HELP = `
   Five Inch track file. Change it in any text editor, then open it in the sim: drop it on Add a track in the Fly tab.
 
@@ -1459,12 +1523,16 @@ const XML_HELP = `
 
   objects:  gate, ladder (two gates on top of each other), box (dive in from the top; levels="1" or "2"), dive (lies flat; height),
             raised (a gate on legs; height of its lower edge), tower (a gate standing on open legs), spire (one gate low, one at height),
-            tunnel (length), hurdle (low banner you fly over; pole="left" or "right"), fence (length; only in the way), flag.
-            color = red, white or mixed.
+            tunnel (length), hurdle (low banner you fly over; pole="left" or "right"), fence (length; only in the way), flag,
+            hoop (a round gate; size="2 m" across, height of its lower edge), arch (a blown-up arch; size="4x3 m").
+            color = red, white or mixed. Any gate can have its own size: size="7x6" or size="200x180 cm". A ladder can have levels="2" to "4".
+  scenery:  what stands around: <tree x="5" y="9" height="8" width="6" kind="leaf"/> (or birch, pine), <bush/>, <building/>, <shelter/>, <tent/>, <block/>,
+            <car/>, <van/>, <goal/>, <pole/>, <lamp/>, <bench/>, <table/>, <cone/> with x, y, heading, height, width, depth and color,
+            and <railing points="0,0 10,0 10,8" height="1.9"/>, <wall/>, <hedge/> along a list of points. You can hit all of it.
   course:   the order you fly. The first one is the start gate.
             <fly id="A"/>                      through it
             <fly id="A" back="yes"/>           through it from the other side
-            <fly id="B" level="top"/>          the upper opening of a ladder, box or spire (or "bottom")
+            <fly id="B" level="top"/>          the upper opening of a ladder, box or spire (or "bottom", or a number from 1)
             <fly id="C" in="top"/>             dive into a box; the next <fly id="C"/> goes out of its front
             <fly id="F" side="right"/>         past a flag, on its right side (or "left")
             <over id="A"/>                     over the top of it
@@ -1476,15 +1544,16 @@ function trackToXML(d, bare) {
   const a = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), n = v => String(+(+v).toFixed(2)), el = (t, o) => `<${t}${Object.entries(o).filter(([, v]) => v != null && v !== '').map(([k, v]) => ` ${k}="${a(v)}"`).join('')}/>`, deg = v => n((v % 360 + 360) % 360), name = Object.fromEntries(Object.entries(XML_KINDS).map(([k, v]) => [v, k])), I = k => d.ids?.[k] || k; // the names the pilot gave
   const colour = { blue: 'mixed', yellow: 'mixed', white: 'white' }, objects = Object.entries(d.s).map(([id, s]) => {
     const [k, x, z] = s, o = { id: I(id), x: n(x), y: n(-z) }; if (k == 'flag') return el('flag', { ...o, color: s[3] == 'white' ? 'white' : 'red', height: s[4] ? n(s[4]) : null });
-    o.heading = deg(s[3]); if (k == 'dive' || k == 'high' || k == 'spire') o.height = n(s[4]); if (k == 'tunnel' || k == 'fence') o.length = n(s[4]); if (k == 'hurdle') o.pole = s[4] < 0 ? 'left' : 'right'; if (k == 'cube') o.levels = s[4] ? 2 : 1; if (k != 'fence' && k != 'cube') o.color = colour[s[5]] || 'red'; return el(name[k], o);
+    o.heading = deg(s[3]); if (k == 'dive' || k == 'high' || k == 'spire') o.height = n(s[4]); if (k == 'tunnel' || k == 'fence') o.length = n(s[4]); if (k == 'hurdle') o.pole = s[4] < 0 ? 'left' : 'right'; if (k == 'cube') o.levels = s[4] ? 2 : 1; if (k != 'fence' && k != 'cube') o.color = colour[s[5]] || 'red'; if (k == 'double' && s[4] > 2) o.levels = s[4]; if (k == 'hoop' && s[4]) o.height = n(s[4]); if (s[6]) o.size = k == 'hoop' ? n(s[6][0]) + ' m' : s[6].map(v => String(+v.toFixed(3))).join('x') + ' m'; return el(name[k], o);
   });
   const course = d.q.map(e => {
     if (e[0] == 'via') return el('point', { x: n(e[1]), y: n(-e[3]), height: n(e[2]), heading: deg(e[4]), pitch: e[5] ? n(e[5]) : null }); if (e[0] == 'over') return el('over', { id: I(e[1]), x: n(e[2]), y: n(-e[4]), height: n(e[3]), heading: deg(e[5]), width: n(e[6] || 9), tall: n(e[7] || 6.4) });
     const k = d.s[e[0]][0]; if (k == 'flag') return el('fly', { id: I(e[0]), side: e[3] == 'R' ? 'right' : 'left', heading: deg(e[2]) }); if (e[1] == 'in') return el('fly', { id: I(e[0]), in: 'top' });
-    const two = k == 'double' || k == 'spire' || (k == 'cube' && d.s[e[0]][4]); return el('fly', { id: I(e[0]), level: two ? (e[2] ? 'top' : 'bottom') : null, back: e[1] == -1 ? 'yes' : null });
+    const two = k == 'double' || k == 'spire' || (k == 'cube' && d.s[e[0]][4]); return el('fly', { id: I(e[0]), level: k == 'double' && d.s[e[0]][4] > 2 ? (e[2] || 0) + 1 : two ? (e[2] ? 'top' : 'bottom') : null, back: e[1] == -1 ? 'yes' : null });
   });
   const size = { std: '5x5', champ: '7x6' }[d.size] ?? (Array.isArray(d.size) ? d.size : SIZES[d.size]).map(n).join('x') + ' m', line = d.line ? `\n  <!-- the racing line, a point about every metre: x,y,height -->\n  <line>\n${d.line.reduce((L, p, i) => { (i % 8 ? L[L.length - 1] : L[L.push([]) - 1]).push([n(p[0]), n(-p[2]), n(p[1])].join(',')); return L; }, []).map(r => '    ' + r.join(' ')).join('\n')}\n  </line>` : '';
-  const head = bare ? '' : `<?xml version="1.0" encoding="UTF-8"?>\n<!--${XML_HELP.replace(/--/g, '- -')}-->\n`; return `${head}<track name="${a(d.name)}" gate="${size}"${d.hole ? ` small="${n(d.hole)}"` : ''} behind="${n(d.back || 5)}"${d.note ? ` note="${a(d.note)}"` : ''}>\n  <objects>\n    ${objects.join('\n    ')}\n  </objects>\n  <course>\n    ${course.join('\n    ')}\n  </course>${line}\n</track>\n`;
+  const hex = c => c && (typeof c == 'string' ? c : null), scene = d.scene?.length ? `\n  <scenery>\n    ${d.scene.map(e => el(e.k, { ...(e.p ? {} : { x: n(e.x), y: n(-e.z), heading: e.yaw ? deg(e.yaw) : null }), height: n(e.h), width: e.w != null ? n(e.w) : null, depth: e.d != null ? n(e.d) : null, kind: e.k == 'tree' ? Object.keys(TREE_KINDS)[e.v] : null, color: hex(e.c), points: e.p ? e.p.map(p => n(p[0]) + ',' + n(-p[1])).join(' ') : null })).join('\n    ')}\n  </scenery>` : '';
+  const head = bare ? '' : `<?xml version="1.0" encoding="UTF-8"?>\n<!--${XML_HELP.replace(/--/g, '- -')}-->\n`; return `${head}<track name="${a(d.name)}" gate="${size}"${d.hole ? ` small="${n(d.hole)}"` : ''} behind="${n(d.back || 5)}"${d.note ? ` note="${a(d.note)}"` : ''}>\n  <objects>\n    ${objects.join('\n    ')}\n  </objects>\n  <course>\n    ${course.join('\n    ')}\n  </course>${line}${scene}\n</track>\n`;
 }
 
 /* XML text -> a track. Throws an Error whose message tells the pilot what to change */
@@ -1494,34 +1563,54 @@ function trackFromXML(txt) {
   const root = doc.documentElement, tag = e => { const t = e.localName.toLowerCase(); return XML_ALSO[t] || t; }; if (tag(root) != 'track') bad(`This XML is not a Five Inch track: it starts with <${root.localName.slice(0, 20)}>, not <track>.`);
   const at = (e, ...ks) => { for (const x of e.attributes) if (ks.includes(x.localName.toLowerCase())) return x.value.trim(); return null; }, yes = v => /^(yes|true|1|back)$/i.test(v || ''), clean = (s, n) => String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
   const num = (e, who, lo, hi, def, ...ks) => { const s = at(e, ...ks); if (s == null || s == '') { if (def === undefined) bad(`${who}: ${ks[0]} is missing.`); return def; } const cm = /\d\s*cm\s*$/i.test(s), v = Number(s.replace(',', '.').replace(/\s*(cm|m|°|deg)\s*$/i, '')) * (cm ? .01 : 1); if (!isFinite(v)) bad(`${who}: ${ks[0]}="${clean(s, 20)}" is not a number.`); if (v < lo || v > hi) bad(`${who}: ${ks[0]} must be from ${lo} to ${hi}.`); return v; };
-  const g = (at(root, 'gate', 'size') || '5x5').trim().match(/^([\d.,]+)\s*(cm|m|ft)?\s*(?:[x×*]|by)\s*([\d.,]+)\s*(cm|m|ft)?$/i); if (!g) bad('The gate size must look like "5x5" (feet), "178x178 cm" or "2.6x1.9 m".'); const wd = +g[1].replace(',', '.'), ht = +g[3].replace(',', '.'), unit = (g[4] || g[2] || (Math.min(wd, ht) >= 30 ? 'cm' : 'ft')).toLowerCase(); /* 178x178 without a unit can only be centimetres */ let size = [[wd, g[2] || unit], [ht, unit]].map(([v, u]) => v * { cm: .01, m: 1, ft: .3048 }[u.toLowerCase()]); if (!size.every(v => v >= .9 && v <= 5)) bad('The gate opening must be from 0.9 to 5 metres (3 to 16 feet).'); size = size.map(v => +v.toFixed(3)); if (size + '' == SIZES.std) size = 'std'; else if (size + '' == SIZES.champ) size = 'champ';
-  const all = [...root.children], group = k => all.find(e => tag(e) == k), list = (group('objects') ? [...group('objects').children] : all.filter(e => XML_KINDS[tag(e)])), O = new Map(); if (!list.length) bad('There are no objects in this track.'); if (list.length > 150) bad('That is more than 150 objects.');
+  /* an opening like 5x5, 178x178 cm or 2.6x1.9 m, in metres. 178x178 without a unit can only be centimetres */
+  const opening = (txt, lo, hi, who = '') => {
+    const g = txt.trim().match(/^([\d.,]+)\s*(cm|m|ft)?\s*(?:[x×*]|by)\s*([\d.,]+)\s*(cm|m|ft)?$/i); if (!g) bad(who + 'The gate size must look like "5x5" (feet), "178x178 cm" or "2.6x1.9 m".'); const wd = +g[1].replace(',', '.'), ht = +g[3].replace(',', '.'), unit = (g[4] || g[2] || (Math.min(wd, ht) >= 30 ? 'cm' : 'ft')).toLowerCase(), size = [[wd, g[2] || unit], [ht, unit]].map(([v, u]) => v * { cm: .01, m: 1, ft: .3048 }[u.toLowerCase()]);
+    if (!size.every(v => v >= lo && v <= hi)) bad(`${who}The gate opening must be from ${lo} to ${hi} metres${hi == 5 ? ' (3 to 16 feet)' : ''}.`); return size.map(v => +v.toFixed(3));
+  };
+  let size = opening(at(root, 'gate', 'size') || '5x5', .9, 5); if (size + '' == SIZES.std) size = 'std'; else if (size + '' == SIZES.champ) size = 'champ';
+  const all = [...root.children], group = k => all.find(e => tag(e) == k), list = (group('objects') ? [...group('objects').children] : all.filter(e => !['course', 'line', 'scenery'].includes(tag(e)))), O = new Map(), skipped = new Set(), flown = new Set(group('course') ? [...group('course').children].map(e => clean(at(e, 'id') || '', 24)).filter(Boolean) : []), scenes = []; if (!list.length) bad('There are no objects in this track.'); if (list.length > 300) bad('That is more than 300 objects.');
+  const raw = e => e.localName.toLowerCase(), sort = e => { const r = raw(e); return SCENERY[r] ? r : SCENERY_ALSO[r] || (/tree|palm|willow|maple/.test(r) ? 'tree' : /bush|shrub|plant/.test(r) ? 'bush' : /hedge/.test(r) ? 'hedge' : /fence|rail|net$/.test(r) ? 'railing' : /wall/.test(r) ? 'wall' : /house|building|hall|barn|cabin|hangar/.test(r) ? 'building' : /shelter|roof/.test(r) ? 'shelter' : /tent|canop/.test(r) ? 'tent' : /lamp|light/.test(r) ? 'lamp' : /pole|post|mast/.test(r) ? 'pole' : /van|truck|bus/.test(r) ? 'van' : /car$/.test(r) ? 'car' : /bench/.test(r) ? 'bench' : /table/.test(r) ? 'table' : /box|crate|container|block|cube/.test(r) ? 'block' : undefined); };
+  for (let i = list.length; i--;) { const e = list[i], id = clean(at(e, 'id', 'name') || '', 24); if (XML_KINDS[tag(e)] || (id && flown.has(id))) continue; list.splice(i, 1); if (sort(e)) scenes.unshift(e); else skipped.add(clean(raw(e), 20)); } if (!list.length) bad((skipped.size ? `The sim has no object called <${[...skipped][0]}>. ` : 'There are no gates in this track, only scenery. ') + `Use ${Object.keys(XML_KINDS).join(', ')}.`);
   list.forEach((e, i) => {
-    const t = tag(e), kind = XML_KINDS[t], id = clean(at(e, 'id', 'name') || String(i + 1), 24), who = `${t[0].toUpperCase() + t.slice(1)} ${id}`; if (!kind) bad(`The sim has no object called <${clean(t, 20)}>. Use ${Object.keys(XML_KINDS).join(', ')}.`); if (O.has(id)) bad(`Two objects have the id "${id}".`);
+    const known = XML_KINDS[tag(e)], t = known ? tag(e) : 'gate', kind = XML_KINDS[t]; if (!known) skipped.add('=' + clean(raw(e), 20)); const id = clean(at(e, 'id', 'name') || String(i + 1), 24), who = `${t[0].toUpperCase() + t.slice(1)} ${id}`; if (O.has(id)) bad(`Two objects have the id "${id}".`);
     const c = (at(e, 'color', 'colour') || '').toLowerCase(), o = { id, kind, who, x: num(e, who, -250, 250, undefined, 'x'), z: -num(e, who, -250, 250, undefined, 'y'), yaw: num(e, who, -360, 360, null, 'heading', 'yaw', 'dir'), c: { white: 'white', mixed: 'blue', blue: 'blue', yellow: 'blue' }[c] || 'red' };
-    const H = typeof size == 'string' ? SIZES[size][1] : size[1]; if (kind == 'flag') o.d = num(e, who, 0, 12, 0, 'height'); if (kind == 'dive') o.d = num(e, who, 1.2, 12, 2.6, 'height'); if (kind == 'high') o.d = num(e, who, .45, 12, 2.5, 'height'); if (kind == 'spire') o.d = num(e, who, +(H + 1).toFixed(2), 14, 5.5, 'height'); if (kind == 'tunnel') o.d = num(e, who, 1.5, 30, 5, 'length'); if (kind == 'fence') o.d = num(e, who, 1, 30, 5, 'length'); if (kind == 'hurdle') o.d = /left/i.test(at(e, 'pole') || '') ? -1 : 1; if (kind == 'cube') o.d = num(e, who, 1, 2, 1, 'levels') > 1.5 ? 1 : 0; O.set(id, o);
+    const own = at(e, 'size', 'opening', 'gate'), usual = typeof size == 'string' ? SIZES[size] : size;
+    if (kind == 'hoop') { const v = num(e, who, .5, 8, usual[0], 'size', 'diameter', 'width'); o.size = [v, v]; } else if (kind == 'arch') o.size = own ? opening(own, .9, 12, who + ': ') : [4, 3]; else if (own && kind != 'flag' && kind != 'fence' && kind != 'hurdle') { o.size = opening(own, kind == 'gate' ? .4 : .9, kind == 'gate' ? 12 : 5, who + ': '); if (o.size + '' == usual) o.size = null; }
+    const H = (o.size || usual)[1]; if (kind == 'hoop') o.d = num(e, who, 0, 12, .3, 'height'); if (kind == 'double') { const n = Math.round(num(e, who, 1, 4, raw(e) == 'triple' ? 3 : 2, 'levels')); o.d = n > 2 ? n : 0; } if (kind == 'flag') o.d = num(e, who, 0, 12, 0, 'height'); if (kind == 'dive') o.d = num(e, who, 1.2, 12, 2.6, 'height'); if (kind == 'high') o.d = num(e, who, .45, 12, 2.5, 'height'); if (kind == 'spire') o.d = num(e, who, +(H + 1).toFixed(2), 14, 5.5, 'height'); if (kind == 'tunnel') o.d = num(e, who, 1.5, 30, 5, 'length'); if (kind == 'fence') o.d = num(e, who, 1, 30, 5, 'length'); if (kind == 'hurdle') o.d = /left/i.test(at(e, 'pole') || '') ? -1 : 1; if (kind == 'cube') o.d = num(e, who, 1, 2, 1, 'levels') > 1.5 ? 1 : 0; O.set(id, o);
   });
-  const C = group('course'), steps = C ? [...C.children] : list.filter(e => tag(e) != 'fence').flatMap((e, i) => tag(e) == 'box' ? [e, e] : [e]), top = o => { const H = typeof size == 'string' ? SIZES[size][1] : size[1], U = H + RIM.FO * rim(typeof size == 'string' ? SIZES[size][0] : size[0]); return o.kind == 'double' || (o.kind == 'cube' && o.d) || o.kind == 'tower' ? 2 * U : o.kind == 'high' || o.kind == 'spire' ? o.d + U : o.kind == 'dive' ? o.d : o.kind == 'flag' ? 3 : o.kind == 'hurdle' ? 1.5 : U; };
+  const C = group('course'), steps = C ? [...C.children] : list.filter(e => tag(e) != 'fence').flatMap((e, i) => tag(e) == 'box' ? [e, e] : [e]), top = o => { const [W, H] = o.size || (typeof size == 'string' ? SIZES[size] : size), U = H + RIM.FO * rim(W); return o.kind == 'double' ? (o.d || 2) * U : o.kind == 'hoop' ? o.d + W + .4 : o.kind == 'arch' ? H + .56 : (o.kind == 'cube' && o.d) || o.kind == 'tower' ? 2 * U : o.kind == 'high' || o.kind == 'spire' ? o.d + U : o.kind == 'dive' ? o.d : o.kind == 'flag' ? 3 : o.kind == 'hurdle' ? 1.5 : U; };
   if (steps.length < 2) bad('The course needs at least two things to fly through.'); if (steps.length > 200) bad('The course is longer than 200 steps.'); const seen = new Set();
   const Q = steps.map((e, i) => {
     const t = tag(e), who = `Course step ${i + 1}`; if (t == 'point') return { t, x: num(e, who, -250, 250, undefined, 'x'), z: -num(e, who, -250, 250, undefined, 'y'), y: num(e, who, .5, 40, 1.5, 'height'), yaw: num(e, who, -360, 360, null, 'heading'), pitch: num(e, who, -90, 90, 0, 'pitch') };
     if (C && t != 'fly' && t != 'over') bad(`${who}: <${clean(t, 20)}> is not known here. Use <fly>, <over> or <point>.`); const id = C ? clean(at(e, 'id') || '', 24) : [...O.keys()][list.indexOf(e)], o = O.get(id); if (!o) bad(id ? `${who}: there is no object with the id "${id}".` : `${who}: id is missing.`);
     if (t == 'over') return { t, o, x: num(e, who, -250, 250, o.x, 'x'), z: -num(e, who, -250, 250, -o.z, 'y'), yaw: num(e, who, -360, 360, null, 'heading'), w: num(e, who, 1, 20, null, 'width'), h: num(e, who, 1, 20, null, 'tall'), y: num(e, who, .5, 40, null, 'height') };
     if (o.kind == 'fence') bad(`${who}: a fence is only in the way, you cannot fly through it.`); const lv = (at(e, 'level') || '').toLowerCase(), first = !seen.has(o); seen.add(o); const into = o.kind == 'cube' && (C ? /top|yes/i.test(at(e, 'in') || '') : first);
-    return { t: 'fly', o, x: o.x, z: o.z, yaw: o.kind == 'flag' ? num(e, who, -360, 360, null, 'heading') : null, side: (at(e, 'side') || '').toLowerCase(), back: yes(at(e, 'back')), lv: /top|up|2/.test(lv) ? 1 : 0, into };
+    return { t: 'fly', o, x: o.x, z: o.z, yaw: o.kind == 'flag' ? num(e, who, -360, 360, null, 'heading') : null, side: (at(e, 'side') || '').toLowerCase(), back: yes(at(e, 'back')), lv: Math.min((o.d > 2 && o.kind == 'double' ? o.d : 2) - 1, /top|up/.test(lv) ? 9 : /mid/.test(lv) ? 1 : +lv >= 1 ? Math.round(+lv) - 1 : 0), into };
   });
-  const S = Q[0].o; if (Q[0].t != 'fly' || !/^(gate|double|high|tower|spire|tunnel)$/.test(S.kind)) bad('The course must begin with a gate: that is the start.');
+  const S = Q[0].o; if (Q[0].t != 'fly' || !/^(gate|double|high|tower|spire|tunnel|hoop|arch)$/.test(S.kind)) bad('The course must begin with a gate: that is the start.');
   /* what was left out: a heading follows from the things before and after it, and a flag is on the inside of the turn */
   const N = Q.length, near = (i, k) => { const q = Q[i]; for (let j = 1; j < N; j++) { const p = Q[(i + k * j + N * j) % N]; if (Math.hypot(p.x - q.x, p.z - q.z) > .5) return p; } return q; }, bearing = (a, b) => { const v = Math.atan2(b.x - a.x, -(b.z - a.z)) / RAD; return +((v + 360) % 360).toFixed(1); }, go = i => bearing(near(i, -1), near(i, 1));
   Q.forEach((q, i) => { if (q.o && q.t == 'fly' && q.o.kind != 'flag' && q.o.yaw == null) q.o.yaw = (go(i) + (q.back ? 180 : 0)) % 360; }); for (const o of O.values()) o.yaw ??= 0;
-  const keys = new Map(); keys.set(S, 'S'); let k = 0; for (const o of O.values()) if (o != S) keys.set(o, 'o' + ++k); const s = {}; for (const o of O.values()) s[keys.get(o)] = o.kind == 'flag' ? ['flag', o.x, o.z, o.c == 'white' ? 'white' : 'red', o.d] : [o.kind, o.x, o.z, o.yaw, o.d ?? 0, o.c];
+  const keys = new Map(); keys.set(S, 'S'); let k = 0; for (const o of O.values()) if (o != S) keys.set(o, 'o' + ++k); const s = {}; for (const o of O.values()) s[keys.get(o)] = o.kind == 'flag' ? ['flag', o.x, o.z, o.c == 'white' ? 'white' : 'red', o.d] : [o.kind, o.x, o.z, o.yaw, o.d ?? 0, o.c, ...(o.size ? [o.size] : [])];
   const W = typeof size == 'string' ? SIZES[size][0] : size[0], q = Q.map((q, i) => {
     if (q.t == 'point') return ['via', q.x, q.y, q.z, q.yaw ?? go(i), q.pitch]; if (q.t == 'over') { const h = q.h ?? 2.7; return ['over', keys.get(q.o), q.x, q.y ?? +(top(q.o) + h / 2 - .1).toFixed(2), q.z, q.yaw ?? go(i), q.w ?? +(W + 1.1).toFixed(2), h]; }
     const key = keys.get(q.o); if (q.o.kind == 'flag') { const a = near(i, -1), b = near(i, 1), turn = (q.x - a.x) * (b.z - q.z) - (q.z - a.z) * (b.x - q.x); return [key, 1, q.yaw ?? go(i), /^r/.test(q.side) ? 'R' : /^l/.test(q.side) ? 'L' : turn > 0 ? 'L' : 'R']; }
     if (q.into) return [key, 'in']; return [key, q.back ? -1 : 1, q.o.kind == 'tower' ? 1 : /double|spire/.test(q.o.kind) || (q.o.kind == 'cube' && q.o.d) ? q.lv : 0];
   });
   let line; const L = group('line'); if (L && L.textContent.trim()) { line = L.textContent.trim().split(/\s+/).map(p => { const v = p.split(',').map(Number); if (v.length != 3 || !v.every(isFinite) || v.some(x => Math.abs(x) > 260)) bad('The racing line must be a list of x,y,height with a space between the points.'); return [v[0], v[2], -v[1]]; }); if (line.length < 8 || line.length > 4000) bad('The racing line needs from 8 to 4000 points.'); }
-  const name = clean(at(root, 'name', 'title') || 'My track', 24) || 'My track', slug = name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'track', d = { id: 'my-' + slug, name, note: clean(at(root, 'note'), 200), size, back: num(root, 'Track', 2, 20, 5, 'behind'), margin: line ? 15 : 11, own: true, ...(num(root, 'Track', 0, 5, 0, 'small') >= .3 && list.every(e => ['gate', 'ladder', 'double', 'box', 'cube', 'flag', 'fence'].includes(tag(e))) ? { hole: num(root, 'Track', 0, 5, 0, 'small') } : {}), s, q, ids: Object.fromEntries([...keys].map(([o, k]) => [k, o.id])) }; if (line) d.line = line;
+  /* trees, railings, buildings: a mistake in one of them must not stop the track, so a missing or odd number becomes the usual one */
+  const scene = []; let metres = 0; for (const e of [...scenes, ...all.filter(e => tag(e) == 'scenery').flatMap(g => [...g.children])]) {
+    const k = sort(e); if (!k) { skipped.add(clean(raw(e), 20)); continue; } if (scene.length >= 600) { skipped.add('everything after 600 things'); break; }
+    const I = SCENERY[k], val = (ks, [lo, hi, def]) => { const t = at(e, ...ks) || '', cm = /cm\s*$/i.test(t), v = parseFloat(t.replace(',', '.')) * (cm ? .01 : 1); return +Math.min(hi, Math.max(lo, isFinite(v) ? v : def)).toFixed(2); }, o = { k, h: val(['height', 'h'], I.h) };
+    if (I.w) o.w = I.w[2] || at(e, 'width', 'w', 'thickness') ? val(['width', 'w', 'thickness'], I.w) : +(o.h * .75).toFixed(2); if (I.d) o.d = val(['depth', 'd', 'length'], I.d); if (k == 'tree') o.v = treeKind((at(e, 'kind', 'type', 'species') || '') + ' ' + raw(e)); const c = (at(e, 'color', 'colour') || '').toLowerCase(); if (/^(#[0-9a-f]{6}|[a-z]{3,12})$/.test(c)) o.c = c;
+    const x = val(['x'], [-300, 300, NaN]), z = -val(['y'], [-300, 300, NaN]), yaw = val(['heading', 'yaw', 'dir'], [-360, 360, 0]);
+    if (I.line) {
+      let p = ((at(e, 'points', 'path') || '').match(/-?[\d.]+\s*,\s*-?[\d.]+/g) || []).map(s => { const [a, b] = s.split(',').map(Number); return [a, -b]; }).filter(a => a.every(v => isFinite(v) && Math.abs(v) <= 300)); if (p.length < 2 && isFinite(x + z)) { const l = val(['length', 'l'], [.3, 200, 5]) / 2, a = yaw * RAD; p = [[x - Math.cos(a) * l, z - Math.sin(a) * l], [x + Math.cos(a) * l, z + Math.sin(a) * l]].map(q => q.map(v => +v.toFixed(2))); }
+      p = p.filter((a, i) => !i || Math.hypot(a[0] - p[i - 1][0], a[1] - p[i - 1][1]) > .05).slice(0, 200); for (let i = 1; i < p.length; i++) metres += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (p.length < 2 || metres > 4000) { skipped.add(k); continue; } o.p = p;
+    } else { if (!isFinite(x + z)) { skipped.add(k + ' without x and y'); continue; } o.x = x; o.z = z; if (yaw) o.yaw = yaw; } scene.push(o);
+  }
+  const name = clean(at(root, 'name', 'title') || 'My track', 24) || 'My track', slug = name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'track', d = { id: 'my-' + slug, name, note: clean(at(root, 'note'), 200), size, back: num(root, 'Track', 2, 20, 5, 'behind'), margin: line ? 15 : 11, own: true, ...(num(root, 'Track', 0, 5, 0, 'small') >= .3 && list.every(e => ['gate', 'ladder', 'box', 'flag', 'fence'].includes(tag(e))) ? { hole: num(root, 'Track', 0, 5, 0, 'small') } : {}), s, q, ids: Object.fromEntries([...keys].map(([o, k]) => [k, o.id])) }; if (line) d.line = line; if (scene.length) d.scene = scene; if (skipped.size) d.skipped = [...skipped];
   let T; try { T = buildTrack(d); } catch { bad('The sim could not build this track. Check the course.'); } if (!isFinite(T.path.len) || T.path.len < 15) bad('The course is too short to fly.'); const xs = T.path.P.map(p => p[0]), zs = T.path.P.map(p => p[2]); if (Math.max(...xs) - Math.min(...xs) > 260 || Math.max(...zs) - Math.min(...zs) > 260) bad('The track is bigger than 260 metres.'); return d;
 }
 
@@ -1583,6 +1672,8 @@ const UI = {
     return `<div class="f${f.opts.map(o => o[1]).join('').length > 34 ? ' many' : ''}" role="radiogroup" aria-labelledby="${id}-l"><span id="${id}-l">${f.label}</span><div class="seg">${f.opts.map(([a, b], i) => `<label><input type="radio" id="${id}-${i}" name="${id}" ${d} value="${a}" ${String(a) == String(v) ? 'checked' : ''}><span>${b}</span></label>`).join('')}</div>${f.hint ? `<small>${f.hint}</small>` : ''}</div>`;
   },
   map(id) { const T = this.maps[id] ??= buildTrack(TRACK_DEFS.find(t => t.id == id)), P = T.path.P; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of P) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[2]); d = Math.max(d, p[2]); } const m = 4; return `<svg preserveAspectRatio="xMinYMid" viewBox="${a - m} ${c - m} ${b - a + 2 * m} ${d - c + 2 * m}" aria-hidden="true"><path d="M${P.filter((_, i) => i % 4 == 0).map(p => p[0].toFixed(1) + ' ' + p[2].toFixed(1)).join('L')}Z" vector-effect="non-scaling-stroke"/>${Object.values(T.structs).filter(q => q.kind != 'flag').flatMap(q => { const c = Math.cos(q.yaw * RAD), z = Math.sin(q.yaw * RAD), o = 1.5, l = (u, v, a, b) => `<line x1="${(q.x + c * u - z * v).toFixed(2)}" y1="${(q.z + z * u + c * v).toFixed(2)}" x2="${(q.x + c * a - z * b).toFixed(2)}" y2="${(q.z + z * a + c * b).toFixed(2)}" vector-effect="non-scaling-stroke"/>`; return /cube|dive/.test(q.kind) ? [l(-o, -o, o, -o), l(o, -o, o, o), l(o, o, -o, o), l(-o, o, -o, -o)] : [l(-1.8, 0, 1.8, 0)]; }).join('')}</svg>`; }, maps: {},
+  /* what a track file had in it that the sim does not know */
+  left(d) { const L = d.skipped || [], as = L.filter(s => s[0] == '=').map(s => s.slice(1)), no = L.filter(s => s[0] != '='); return [as.length && `The sim doesn't know ${as.map(s => '<' + s + '>').join(', ')}, so ${as.length > 1 ? 'they are normal gates' : 'it is a normal gate'} here.`, no.length && `Left out: ${no.slice(0, 6).join(', ')}.`].filter(Boolean).join(' '); },
   mine() { const d = TRACK_DEFS.find(t => t.id == cfg.track); return d?.own || d?.shared ? d : null; },
   mayRemove(d) { return d.mail ? MyTracks.live() && (Store.get('mine', []).includes(d.mail) || !!cfg.owner) : !!Store.get('sharer', 0); },
   /* where tracks are added, and what can be done with the chosen one if it is not built in */
@@ -1622,7 +1713,7 @@ ${UI.more('pid', `<table class="grid"><tr><td>${['P', 'I', 'D', ...(T ? ['D max'
 ${UI.field(UI.range('rates', 'cap', 'Throttle limit', 25, 100, 1, '%'))}`;
     },
     quad() {
-      return `${UI.field(UI.seg('quad', 'build', 'Quad', [['champ', 'Stock'], ['hq', 'Milder'], ['drip', 'Drippuh'], ['mrsim', 'MRSIM Q'], ['bbq', 'Black Box Quad']]))}${UI.field(UI.range('quad', 'cam', 'Camera angle', 0, 75, 1, '°'))}${UI.field(UI.range('quad', 'mass', 'Weight', 380, 800, 1, ' g'))}${UI.field(UI.range('quad', 'grav', 'Gravity', 100, 150, 5, '%'))}${UI.field(UI.range('quad', 'inertia', 'Inertia', 100, 300, 10, '%'))}${UI.field(UI.range('quad', 'drag', 'Drag', 50, 200, 5, '%'))}<dl id="perf"></dl>
+      return `${UI.field(UI.seg('quad', 'build', 'Quad', [['champ', 'Stock'], ['hq', 'Milder'], ['drip', 'Drippuh'], ['mrsim', 'MRSIM Q'], ['bbq', 'Black Box Quad']]))}${UI.field(UI.range('quad', 'cam', 'Camera angle', 0, 75, 1, '°'))}${UI.field(UI.range('quad', 'mass', 'Weight', 380, 800, 1, ' g'))}${UI.field(UI.range('quad', 'grav', 'Gravity', 100, 150, 5, '%'))}${UI.field(UI.range('quad', 'drag', 'Drag', 50, 200, 5, '%'))}<dl id="perf"></dl>
 ${UI.more('quad', `${UI.field(UI.range('quad', 'kv', 'Motor KV', 1500, 2800, 10, ''))}${UI.field(UI.seg('quad', 'cells', 'Battery', [[4, '4S'], [5, '5S'], [6, '6S']]))}${UI.field(UI.range('quad', 'mah', 'Capacity', 850, 2000, 50, ' mAh'))}${UI.field(UI.tog('quad', 'drain', 'Battery runs down'))}${UI.field(UI.range('quad', 'wash', 'Prop wash', 0, 60, 5, '%'))}${UI.field(UI.range('quad', 'wind', 'Wind', 0, 10, .5, ' m/s'))}${UI.field(UI.tog('quad', 'tough', 'Unbreakable frame'))}<div class="go"><button data-a="qdef">Reset the quad</button></div>`)}`;
     },
     res() {
@@ -1699,7 +1790,7 @@ function readDump(txt) {
 /* open and save tracks as XML files */
 async function readTracks(L) { // adds them all, then shows the last one
   const good = [], bad = []; for (const f of [...L || []].slice(0, 20)) try { if (f.size > 1e6) throw new Error('that file is too big for a track.'); good.push(MyTracks.add(await f.text())); } catch (x) { bad.push(f.name + ': ' + x.message); }
-  if (good.length && mode != 'fly') { const [d, again] = good.at(-1), n = new Set(good.map(g => g[0].id)).size; if (mode == 'pause') quit(); UI.result = null; UI.share = null; loadTrack(d.id); saveAll(); UI.show('fly'); $('trk-' + d.id)?.closest('label').scrollIntoView({ block: 'center' }); UI.note([n > 1 ? n + ' tracks are added.' : d.name + (again ? ' is updated.' : ' is added.'), ...bad].join(' '), bad.length ? 15000 : 7000); } else if (bad.length) UI.note(bad.join(' '), 15000);
+  if (good.length && mode != 'fly') { const [d, again] = good.at(-1), n = new Set(good.map(g => g[0].id)).size; if (mode == 'pause') quit(); UI.result = null; UI.share = null; loadTrack(d.id); saveAll(); UI.show('fly'); $('trk-' + d.id)?.closest('label').scrollIntoView({ block: 'center' }); UI.note([n > 1 ? n + ' tracks are added.' : d.name + (again ? ' is updated.' : ' is added.'), n > 1 ? '' : UI.left(d), ...bad].filter(Boolean).join(' '), bad.length || (n == 1 && d.skipped) ? 15000 : 7000); } else if (bad.length) UI.note(bad.join(' '), 15000);
 }
 async function shareTrack(btn) {
   const d = UI.mine(); if (!d) return;
